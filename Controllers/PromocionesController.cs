@@ -1,36 +1,25 @@
 
 using Microsoft.AspNetCore.Mvc;
-using Spa.Interfaces;
+using Spa.Data;
 
 namespace Spa.Controllers
 {
     public class PromocionesController : Controller
     {
-        private readonly IPromocionService _promocionService;
+        private readonly SpaDbContext _context;
 
-        public PromocionesController(IPromocionService promocionService)
+        public PromocionesController(SpaDbContext context)
         {
-            _promocionService = promocionService;
+            _context = context;
         }
 
-        public async Task<IActionResult> Index()
+        public IActionResult Index()
         {
-            // Al obtener las promociones, el servicio también
-            // desactiva las que ya se encuentran vencidas.
-            var promociones = await _promocionService.ObtenerTodasAsync();
+            var promociones = _context.Promociones
+                                      .Where(p => p.Activa)
+                                      .ToList();
 
-            var hoy = DateTime.Today;
-
-            var promocionesVigentes = promociones
-                .Where(p =>
-                    p.Activa &&
-                    p.FechaInicio.HasValue &&
-                    p.FechaFin.HasValue &&
-                    p.FechaInicio.Value.Date <= hoy &&
-                    p.FechaFin.Value.Date >= hoy)
-                .ToList();
-
-            return View("~/Views/Home/promociones.cshtml", promocionesVigentes);
+            return View("~/Views/Home/promociones.cshtml", promociones);
         }
     }
 }
