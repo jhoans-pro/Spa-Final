@@ -1,0 +1,69 @@
+@using Spa.Infrastructure
+@model Spa.Models.Reclamo
+@{
+    ViewData["Title"] = "Constancia de reclamo";
+    var empresa = (EmpresaInfo)ViewBag.Empresa;
+}
+
+<style>
+    .lr-contenedor { max-width: 820px; margin: 30px auto 50px; padding: 0 16px; }
+    .lr-hoja { background: #fff; border: 1px solid #eadfd3; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.06); padding: 26px 28px; color: #3e2723; }
+    .lr-ok { background: #e8f5e9; color: #1b5e20; border-radius: 10px; padding: 12px 14px; font-weight: 700; margin-bottom: 18px; }
+    .lr-hoja h2 { color: #6d331d; margin: 18px 0 8px; font-size: 1rem; text-transform: uppercase; }
+    .lr-tabla { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    .lr-tabla th { text-align: left; width: 38%; padding: 7px 8px; background: #faf6f1; border-bottom: 1px solid #f0e6dd; }
+    .lr-tabla td { padding: 7px 8px; border-bottom: 1px solid #f0e6dd; white-space: pre-wrap; }
+    .lr-acciones { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+    .lr-acciones a, .lr-acciones button { padding: 11px 18px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; text-decoration: none; }
+    .btn-imprimir { background: #8c4327; color: #fff; }
+    .btn-volver { background: #f5efe6; color: #4e342e; }
+    @@media print { header, footer, .lr-acciones, #asistente-burbuja, #asistente-panel, #preloader { display: none !important; } .lr-hoja { box-shadow: none; border: none; } }
+</style>
+
+<section class="lr-contenedor">
+    <div class="lr-hoja">
+        <div class="lr-ok" role="status">
+            ✅ Tu @Model.Tipo.ToLower() fue registrado con el N.º <strong>@Model.Codigo</strong>.
+            Te responderemos a <strong>@Model.Correo</strong> a más tardar el <strong>@Model.FechaLimite.ToString("dd/MM/yyyy")</strong>.
+        </div>
+
+        <div><strong>@empresa.RazonSocial</strong>@(empresa.Ruc != null ? $" · RUC {empresa.Ruc}" : "") · @empresa.Direccion</div>
+        <div>Hoja de reclamación N.º <strong>@Model.Codigo</strong> · Fecha: @Model.Fecha.ToString("dd/MM/yyyy HH:mm")</div>
+
+        <h2>1. Consumidor</h2>
+        <table class="lr-tabla">
+            <tr><th>Nombre</th><td>@Model.Nombres @Model.Apellidos</td></tr>
+            <tr><th>Documento</th><td>@Model.TipoDocumento @Model.NumeroDocumento</td></tr>
+            <tr><th>Domicilio</th><td>@Model.Domicilio</td></tr>
+            <tr><th>Celular / correo</th><td>@Model.Telefono · @Model.Correo</td></tr>
+            @if (Model.EsMenorDeEdad)
+            {
+                <tr><th>Padre, madre o apoderado</th><td>@Model.Apoderado</td></tr>
+            }
+        </table>
+
+        <h2>2. Bien contratado</h2>
+        <table class="lr-tabla">
+            <tr><th>Tipo</th><td>@Model.TipoBien</td></tr>
+            <tr><th>Monto reclamado</th><td>@(Model.MontoReclamado.HasValue ? "S/ " + Model.MontoReclamado.Value.ToString("0.00") : "—")</td></tr>
+            <tr><th>Descripción</th><td>@Model.DescripcionBien</td></tr>
+        </table>
+
+        <h2>3. Detalle y pedido</h2>
+        <table class="lr-tabla">
+            <tr><th>Tipo</th><td>@Model.Tipo</td></tr>
+            <tr><th>Detalle</th><td>@Model.Detalle</td></tr>
+            <tr><th>Pedido</th><td>@Model.Pedido</td></tr>
+        </table>
+
+        <p style="font-size:0.85rem;margin-top:16px;color:#6d4c41;">
+            Guarda o imprime esta constancia. La formulación del reclamo no impide acudir a otras vías de solución de
+            controversias ni es requisito previo para interponer una denuncia ante el INDECOPI.
+        </p>
+
+        <div class="lr-acciones">
+            <button type="button" class="btn-imprimir" onclick="window.print()">🖨️ Imprimir / guardar PDF</button>
+            <a asp-controller="Home" asp-action="Index" class="btn-volver">Volver al inicio</a>
+        </div>
+    </div>
+</section>

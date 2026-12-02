@@ -123,8 +123,10 @@
                 background: #ddd;
             }
     </style>
+    <partial name="_AnimacionesHead" />
 </head>
 <body>
+    <partial name="_Preloader" />
     <div class="bienvenida-page">
         <div class="bienvenida-overlay"></div>
 
@@ -134,10 +136,6 @@
             <p>¿Cómo deseas continuar?</p>
 
             <div class="bienvenida-botones">
-                <a href="/Administrador/Login" class="btn-bienvenida btn-admin">
-                    ADMINISTRADOR
-                </a>
-
                 <a href="@Url.Action("Index", "Home")" class="btn-bienvenida btn-usuario">
                     INGRESAR COMO INVITADO
                 </a>

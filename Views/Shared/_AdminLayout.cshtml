@@ -1,7 +1,11 @@
-﻿@{
+@using Spa.Infrastructure
+@{
     var accion = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var controlador = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var adminUsuario = Context.Session.GetString(SoloAdminAttribute.ClaveSesionUsuario);
 
     string EsActivo(string accionEsperada) => accion == accionEsperada ? "activo" : "";
+    string EsActivoPromo() => accion.Contains("Promocion") ? "activo" : "";
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -15,9 +19,11 @@
     <link rel="stylesheet" href="/css/admin.css" asp-append-version="true" />
     <link rel="stylesheet" href="/css/responsive-fixes.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
+    <partial name="_AnimacionesHead" />
 </head>
 
 <body class="admin-body">
+    <partial name="_Preloader" />
     <div class="admin-layout">
         <aside class="admin-sidebar">
             <div class="admin-sidebar-brand">
@@ -29,13 +35,28 @@
                 <a asp-controller="Administrador" asp-action="Panel" class="@EsActivo("Panel")">
                     <i class="fas fa-chart-pie"></i> Panel
                 </a>
-                <a asp-controller="Administrador" asp-action="Promociones" class="@EsActivo("Promociones")">
+                <a asp-controller="Administrador" asp-action="Promociones" class="@EsActivoPromo()">
                     <i class="fas fa-tags"></i> Promociones
+                </a>
+                <a asp-controller="Cita" asp-action="ReporteCitas" class="@(controlador == "Cita" ? "activo" : "")">
+                    <i class="fas fa-chart-bar"></i> Reportes
+                </a>
+                <a asp-controller="Administrador" asp-action="Reclamos" class="@(accion.StartsWith("Reclamo") ? "activo" : "")">
+                    <i class="fas fa-book"></i> Reclamos
                 </a>
             </nav>
             <div class="admin-sidebar-footer">
-                <a asp-controller="Home" asp-action="Bienvenida">
-                    <i class="fas fa-arrow-left"></i> Volver a Bienvenida
+                @if (adminUsuario != null)
+                {
+                    <div class="admin-usuario"><i class="fas fa-user-shield"></i> @adminUsuario</div>
+                    <form asp-controller="Administrador" asp-action="Logout" method="post">
+                        <button type="submit" class="admin-btn-logout">
+                            <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+                        </button>
+                    </form>
+                }
+                <a asp-controller="Home" asp-action="Index">
+                    <i class="fas fa-globe"></i> Ver sitio web
                 </a>
             </div>
         </aside>

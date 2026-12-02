@@ -1,5 +1,9 @@
-﻿@{
+@{
     ViewData["Title"] = "Servicios";
+    // Precios leídos de la tabla Servicios (misma fuente que usa la reserva)
+    var precios = (Dictionary<string, decimal>)ViewBag.Precios;
+    string P(string nombre, string duracion) =>
+        precios.TryGetValue($"{nombre}|{duracion}", out var precio) ? $"S/ {precio:0.##}" : "Consultar";
 }
 
 <section class="servicios">
@@ -14,8 +18,8 @@
     <div class="contenedor-cajas">
         <!-- Caja 1 -->
         <div class="caja-servicio">
-            <img src="/images/masaje1.jpg" alt="Masaje relajante" />
-            <h4>Masaje relajante</h4>
+            <img src="/images/masaje1.jpg" alt="Masaje Relajante" />
+            <h4>Masaje Relajante</h4>
             <p>
                 Una técnica de manipulaciones suaves y rítmicas que estimula la
                 circulación sanguínea y potencia el transporte de oxígeno en tu
@@ -23,8 +27,8 @@
                 nervioso y reduce el estrés de forma natural.
             </p>
             <ul>
-                <li><i class="fas fa-clock"></i> 30 min - S/ 50</li>
-                <li><i class="fas fa-clock"></i> 60 min - S/ 90</li>
+                <li><i class="fas fa-clock"></i> 30 min - @P("Masaje Relajante", "30 min")</li>
+                <li><i class="fas fa-clock"></i> 60 min - @P("Masaje Relajante", "60 min")</li>
             </ul>
             <a asp-controller="Cita" asp-action="Crear" asp-route-servicio="masaje-relajante" class="boton-servicio">
                 Quiero este masaje
@@ -33,8 +37,8 @@
 
         <!-- Caja 2 -->
         <div class="caja-servicio">
-            <img src="/images/masaje2.jpg" alt="Masaje de piedras calientes" />
-            <h4>Masaje de piedras calientes</h4>
+            <img src="/images/masaje2.jpg" alt="Masaje de Piedras Calientes" />
+            <h4>Masaje de Piedras Calientes</h4>
             <p>
                 Aplicamos el poder del calor de piedras volcánicas, que penetran
                 profundamente en el cuerpo para relajar los músculos y equilibrar la
@@ -43,8 +47,8 @@
                 y renovación total.
             </p>
             <ul>
-                <li><i class="fas fa-clock"></i> 30 min - S/ 65</li>
-                <li><i class="fas fa-clock"></i> 60 min - S/ 95</li>
+                <li><i class="fas fa-clock"></i> 30 min - @P("Masaje de Piedras Calientes", "30 min")</li>
+                <li><i class="fas fa-clock"></i> 60 min - @P("Masaje de Piedras Calientes", "60 min")</li>
             </ul>
             <a asp-controller="Cita" asp-action="Crear" asp-route-servicio="masaje-piedras-calientes" class="boton-servicio">
                 Quiero este masaje
@@ -53,8 +57,8 @@
 
         <!-- Caja 3 -->
         <div class="caja-servicio">
-            <img src="/images/masaje3.png" alt="Masaje descontracturante" />
-            <h4>Masaje descontracturante</h4>
+            <img src="/images/masaje3.png" alt="Masaje Descontracturante" />
+            <h4>Masaje Descontracturante</h4>
             <p>
                 Este masaje se enfoca en los músculos profundos, así como en
                 tendones y ligamentos, especialmente en la zona del tren superior.
@@ -63,8 +67,8 @@
                 una recuperación más rápida y efectiva.
             </p>
             <ul>
-                <li><i class="fas fa-clock"></i> 30 min - S/ 60</li>
-                <li><i class="fas fa-clock"></i> 60 min - S/ 80</li>
+                <li><i class="fas fa-clock"></i> 30 min - @P("Masaje Descontracturante", "30 min")</li>
+                <li><i class="fas fa-clock"></i> 60 min - @P("Masaje Descontracturante", "60 min")</li>
             </ul>
             <a asp-controller="Cita" asp-action="Crear" asp-route-servicio="masaje-descontracturante" class="boton-servicio">
                 Quiero este masaje
@@ -76,15 +80,15 @@
 <section class="servicios">
     <h3 class="subtitulo">Tratamientos Faciales</h3>
     <p class="descripcion-servicios">
-        Descubre nuestros tratamientos de exfoliación y envoltura corporal con café,
-        menta y chocolate. Ingredientes naturales que hidratan, nutren y regeneran tu piel, dejándola suave y
-        luminosa desde la primera sesión.
+        Tratamientos de limpieza, exfoliación e hidratación para el rostro, con productos
+        que nutren y regeneran tu piel, dejándola suave y luminosa desde la primera sesión.
+        Puedes reservarlos de forma individual o para dos personas.
     </p>
     <div class="contenedor-cajas">
         <!-- Facial Express -->
         <div class="caja-servicio">
-            <img src="/images/tratamiento1.png" alt="Facial express">
-            <h4>Facial express</h4>
+            <img src="/images/tratamiento1.png" alt="Facial Express">
+            <h4>Facial Express</h4>
             <ul class="lista-tratamiento">
                 <li><i class="fas fa-check-circle"></i> Limpieza con leche limpiadora</li>
                 <li><i class="fas fa-check-circle"></i> Exfoliación</li>
@@ -92,8 +96,8 @@
                 <li><i class="fas fa-check-circle"></i> Hidratación</li>
             </ul>
             <ul class="precios-servicio">
-                <li>Individual - S/ 89</li>
-                <li>Para dos - S/ 158</li>
+                <li>Individual - @P("Facial Express", "Individual")</li>
+                <li>Para dos - @P("Facial Express", "Para dos")</li>
             </ul>
             <a asp-controller="Cita" asp-action="Crear" asp-route-servicio="facial-express" class="boton-servicio">
                 Quiero este tratamiento
@@ -102,8 +106,8 @@
 
         <!-- Facial Profundo -->
         <div class="caja-servicio">
-            <img src="/images/tratamiento2.png" alt="Facial profundo">
-            <h4>Facial profundo</h4>
+            <img src="/images/tratamiento2.png" alt="Facial Profundo">
+            <h4>Facial Profundo</h4>
             <ul class="lista-tratamiento">
                 <li><i class="fas fa-check-circle"></i> Limpieza con leche limpiadora</li>
                 <li><i class="fas fa-check-circle"></i> Tonificación</li>
@@ -113,8 +117,8 @@
                 <li><i class="fas fa-check-circle"></i> Hidratación</li>
             </ul>
             <ul>
-                <li>Individual - S/ 90</li>
-                <li> Para dos - S/ 160</li>
+                <li>Individual - @P("Facial Profundo", "Individual")</li>
+                <li>Para dos - @P("Facial Profundo", "Para dos")</li>
             </ul>
             <a asp-controller="Cita" asp-action="Crear" asp-route-servicio="facial-profundo" class="boton-servicio">
                 Quiero este tratamiento
@@ -123,8 +127,8 @@
 
         <!-- Facial Rejuvenecedor -->
         <div class="caja-servicio">
-            <img src="/images/tratamiento3.png" alt="Facial rejuvenecedor">
-            <h4>Facial rejuvenecedor</h4>
+            <img src="/images/tratamiento3.png" alt="Facial Rejuvenecedor">
+            <h4>Facial Rejuvenecedor</h4>
             <ul class="lista-tratamiento">
                 <li><i class="fas fa-check-circle"></i> Limpieza con leche limpiadora</li>
                 <li><i class="fas fa-check-circle"></i> Exfoliación profunda</li>
@@ -135,8 +139,8 @@
                 <li><i class="fas fa-check-circle"></i> Hidratación + fotoprotector</li>
             </ul>
             <ul>
-                <li>Individual - S/ 190</li>
-                <li> Para dos - S/ 360</li>
+                <li>Individual - @P("Facial Rejuvenecedor", "Individual")</li>
+                <li>Para dos - @P("Facial Rejuvenecedor", "Para dos")</li>
             </ul>
             <a asp-controller="Cita" asp-action="Crear" asp-route-servicio="facial-rejuvenecedor" class="boton-servicio">
                 Quiero este tratamiento
@@ -155,16 +159,16 @@
     <div class="contenedor-cajas">
         <!-- Caja 1 -->
         <div class="caja-servicio">
-            <img src="/images/circuito1.png" alt="Camara a vapor" />
-            <h4>Cámara a vapor</h4>
+            <img src="/images/circuito1.png" alt="Cámara a Vapor" />
+            <h4>Cámara a Vapor</h4>
             <p>
                 Disfruta del poder del vapor en nuestro sauna húmedo con hojas frescas de eucalipto. Su efecto
                 expectorante alivia las vías respiratorias y fortalece tus defensas, brindándote una experiencia
                 relajante y revitalizante.
             </p>
             <ul>
-                <li><i class="fas fa-clock"></i> 30 min - S/ 70</li>
-                <li><i class="fas fa-clock"></i> 60 min - S/ 130</li>
+                <li><i class="fas fa-clock"></i> 30 min - @P("Cámara a Vapor", "30 min")</li>
+                <li><i class="fas fa-clock"></i> 60 min - @P("Cámara a Vapor", "60 min")</li>
             </ul>
             <a asp-controller="Cita" asp-action="Crear" asp-route-servicio="camara-vapor" class="boton-servicio">
                 Quiero este circuito
@@ -173,15 +177,15 @@
 
         <!-- Caja 2 -->
         <div class="caja-servicio">
-            <img src="/images/circuito2.png" alt="Camara seca" />
-            <h4>Cámara seca</h4>
+            <img src="/images/circuito2.png" alt="Cámara Seca" />
+            <h4>Cámara Seca</h4>
             <p>
                 Elimina toxinas, mejora la circulación y relaja profundamente los músculos cansados. Una sesión de
                 sauna ayuda a revitalizar la piel y mejorar significativamente la calidad del sueño.
             </p>
             <ul>
-                <li><i class="fas fa-clock"></i> 30 min - S/ 70</li>
-                <li><i class="fas fa-clock"></i> 60 min - S/ 130</li>
+                <li><i class="fas fa-clock"></i> 30 min - @P("Cámara Seca", "30 min")</li>
+                <li><i class="fas fa-clock"></i> 60 min - @P("Cámara Seca", "60 min")</li>
             </ul>
             <a asp-controller="Cita" asp-action="Crear" asp-route-servicio="camara-seca" class="boton-servicio">
                 Quiero este circuito
@@ -190,16 +194,16 @@
 
         <!-- Caja 3 -->
         <div class="caja-servicio">
-            <img src="/images/circuito3.png" alt="Tina de hidromasajes" />
-            <h4>Tina de hidromasajes</h4>
+            <img src="/images/circuito3.png" alt="Tina de Hidromasajes" />
+            <h4>Tina de Hidromasajes</h4>
             <p>
                 Sumérgete en nuestra tina de hidromasajes y vive una experiencia única de relajación y bienestar
                 total. La presión terapéutica del agua activa la circulación sanguínea, alivia dolores musculares y
                 reduce el estrés, ayudándote a recuperar energías y equilibrio corporal.
             </p>
             <ul>
-                <li><i class="fas fa-clock"></i> 30 min - S/ 80</li>
-                <li><i class="fas fa-clock"></i> 60 min - S/ 150</li>
+                <li><i class="fas fa-clock"></i> 30 min - @P("Tina de Hidromasajes", "30 min")</li>
+                <li><i class="fas fa-clock"></i> 60 min - @P("Tina de Hidromasajes", "60 min")</li>
             </ul>
             <a asp-controller="Cita" asp-action="Crear" asp-route-servicio="tina-hidromasaje" class="boton-servicio">
                 Quiero este circuito

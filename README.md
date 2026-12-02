@@ -1,78 +1,83 @@
+# Spa "Manos de Paz" · Sistema de reservas
+
+ASP.NET Core MVC (.NET 10) + Entity Framework Core + MySQL 8.
 
 ---
+
 ## ✅ Requisitos previos
-Antes de empezar, asegúrate de tener instalado:
-- [.NET SDK 8+](https://dotnet.microsoft.com/download)
-- [MySQL Server 8+](https://dev.mysql.com/downloads/mysql/)
-- [MySQL Workbench](https://dev.mysql.com/downloads/workbench/) *(recomendado)*
-- [Git](https://git-scm.com/downloads)
-- Visual Studio 2022 o VS Code
+- [.NET SDK 10](https://dotnet.microsoft.com/download)
+- [MySQL Server 8](https://dev.mysql.com/downloads/mysql/) y MySQL Workbench
+- Visual Studio Code o Visual Studio 2022
+
 ---
 
-## 📥 Paso 1 — Clonar el repositorio
-Abre una terminal y ejecuta:
-```bash
-git clone https://github.com/sopitaas/Spa.git
-cd Spa
-```
----
+## 🗄️ 1. Crear la base de datos
+1. Abre MySQL Workbench → **File → Open SQL Script…** → `Database/spa_db_nuevo.sql`
+2. Ejecútalo completo con el rayo ⚡ (*Execute all*).
+3. Se crea `spa_db` con datos de prueba.
 
-## 🗄️ Paso 2 — Configurar la base de datos
-1. Abre **MySQL Workbench**
-2. Ve a `Server` → `Data Import`
-3. Selecciona **"Import from Self-Contained File"**
-4. Elige el archivo `spa_db.sql` que te compartió tu compañera
-5. En **"Default Schema to be Imported To"**, escribe: `spa_db`
-6. Haz clic en **"Start Import"**
----
+> ⚠️ El script **borra y vuelve a crear** `spa_db`.
+> Si ya tienes la BD de la versión anterior y no quieres perder datos, ejecuta solo `Database/actualizacion_reclamos.sql`.
 
-## ⚙️ Paso 3 — Configurar la conexión a la base de datos
-Abre el archivo `appsettings.json` y edita la cadena de conexión con **tus propios datos de MySQL**:
+## ⚙️ 2. Configurar la conexión
+En `appsettings.json`, coloca tu contraseña de MySQL:
 ```json
 "ConnectionStrings": {
-  "DefaultConnection": "Server=localhost;Database=spa_db;User=root;Password=TU_PASSWORD_AQUI;"
+  "SpaConnection": "Server=localhost;Database=spa_db;User=root;Password=TU_PASSWORD;MaximumPoolSize=150;"
 }
 ```
-> ⚠️ Reemplaza `TU_PASSWORD_AQUI` con la contraseña de tu MySQL local.
----
-## ▶️ Paso 4 — Ejecutar el proyecto
-**Opción A — Desde la terminal:**
+> No subas tu contraseña real al repositorio.
+
+## ▶️ 3. Ejecutar
 ```bash
 dotnet restore
 dotnet run
 ```
-**Opción B — Desde Visual Studio:**
-1. Abre el archivo `Spa.csproj` o la carpeta en Visual Studio 2022
-2. Presiona **F5** o el botón ▶️ **Run**
-El proyecto estará disponible en: `https://localhost:5001` o `http://localhost:5000`
----
+Abrir **http://localhost:5041**
 
-## 🔄 Cómo subir tus cambios al repositorio
-Cuando hagas cambios en el código y quieras subirlos:
-```bash
-# 1. Ver qué archivos cambiaste
-git status
-# 2. Agregar los cambios
-git add .
-# 3. Hacer commit con un mensaje descriptivo
-git commit -m "Descripción de lo que hiciste"
-# 4. Subir al repositorio
-git push
+## 🏢 Datos de la empresa (Libro de Reclamaciones)
+Agrega en `appsettings.json` la razón social y el **RUC** reales, que la norma exige en la hoja de reclamación:
+```json
+"Empresa": {
+  "RazonSocial": "Manos de Paz S.A.C.",
+  "Ruc": "20XXXXXXXXX",
+  "Direccion": "Av. Angamos Oeste 840 - Miraflores, Lima"
+}
 ```
 
-### Antes de subir, asegúrate de traer los cambios más recientes de tus compañeros:
+## 🔑 Accesos de prueba
+| Rol | URL | Usuario | Contraseña |
+|---|---|---|---|
+| Administrador | `/Administrador/Login` | `admin` | `Admin2026!` |
+| Cliente VIP | `/Cliente/Login` | `maria@mail.com` | `Spa12345` |
+
+Las contraseñas se guardan cifradas (hash PBKDF2). Para cambiar la del administrador, inicia sesión y actualízala desde la BD generando un hash nuevo, o registra el valor en texto plano: el sistema lo convertirá a hash en el primer inicio de sesión.
+
+## 🧪 4. Pruebas automatizadas
 ```bash
-# Traer cambios del repositorio antes de subir los tuyos
-git pull
-git push
+dotnet test Spa.Tests
 ```
-> ⚠️ **Importante:** Nunca subas tu contraseña de MySQL. El archivo `appsettings.json` debe tener datos genéricos antes de hacer push.
----
+Incluye pruebas unitarias (precios, descuentos, vigencia de promociones, horario, validaciones, contraseñas) y de integración (control de acceso al panel). No necesitan MySQL.
+
+## 📄 Documentación de calidad
+- `docs/INFORME_CORRECCIONES.md` – hallazgos de QA, corrección aplicada y cómo se verifica.
+- `docs/PLAN_DESARROLLO_QA.md` – roles del equipo y casos de prueba manuales.
+
+## 📌 Reglas de negocio principales
+- Horario: **lunes a domingo de 10:00 a. m. a 9:00 p. m.** (la cita debe terminar a las 9:00 p. m.). Se define en `Infrastructure/HorarioAtencion.cs`.
+- **Para agendar hay que tener cuenta** (registro gratuito = VIP con 15 %).
+- **Libro de Reclamaciones** en `/LibroReclamaciones` (público) y bandeja en el panel (`/Administrador/Reclamos`). Plazo de respuesta: 15 días hábiles.
+- **Asistente virtual** en todas las páginas públicas: responde dudas y arma la cita con horarios libres.
+- Precios: solo en la tabla `Servicios`. La web y la reserva los leen de ahí.
+- Cliente registrado = VIP (15 % de descuento).
+- "Para dos": precio por pareja, registra 2 personas. Otros servicios: S/ precio × personas (1 a 4).
+- Promociones: se desactivan solas al terminar su fecha de fin (revisión al iniciar y cada hora).
 
 ## ❓ Problemas comunes
 | Problema | Solución |
 |----------|----------|
-| Error de conexión a BD | Verifica tu contraseña en `appsettings.json` |
-| Puerto ocupado | Cambia el puerto en `launchSettings.json` |
+| Error de conexión a BD | Revisa la contraseña en `appsettings.json` y que MySQL esté encendido |
+| `Unknown column 'Telefono'` o tabla `MensajesContacto` no existe | Vuelve a ejecutar `Database/spa_db_nuevo.sql` |
+| Puerto ocupado | Cambia el puerto en `Properties/launchSettings.json` |
 | `dotnet` no reconocido | Instala el .NET SDK y reinicia la terminal |
-| Error al importar `.sql` | Crea primero el schema `spa_db` en Workbench |
+| Advertencia `NU1902 MySqlConnector 2.4.0` | Es una advertencia, no un error. Afecta solo conexiones con `SslMode=VerifyCA/VerifyFull` sin `SslCa` (este proyecto no las usa). Para quitarla: revisa la versión corregida en el enlace de la advertencia y ejecuta `dotnet add package MySqlConnector --version <versión corregida>` |

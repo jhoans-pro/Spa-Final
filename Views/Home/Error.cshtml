@@ -1,0 +1,17 @@
+@{
+    int codigo = ViewBag.Codigo ?? 500;
+    ViewData["Title"] = codigo == 404 ? "Página no encontrada" : "Ocurrió un problema";
+}
+<section style="text-align:center;padding:70px 20px;min-height:45vh;">
+    @if (codigo == 404)
+    {
+        <h1 class="titulo">PÁGINA NO ENCONTRADA</h1>
+        <p style="margin:24px 0;color:#4e342e;">La página que buscas no existe o fue movida.</p>
+    }
+    else
+    {
+        <h1 class="titulo">OCURRIÓ UN PROBLEMA</h1>
+        <p style="margin:24px 0;color:#4e342e;">No pudimos completar tu solicitud. Inténtalo nuevamente en unos minutos.</p>
+    }
+    <a asp-controller="Home" asp-action="Index" class="boton-servicio">Volver al inicio</a>
+</section>

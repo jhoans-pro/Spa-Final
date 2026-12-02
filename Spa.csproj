@@ -7,8 +7,12 @@
     <UserSecretsId>0d5131be-d6d8-4810-90c5-b228b7101c4c</UserSecretsId>
   </PropertyGroup>
 
+  <!-- El proyecto de pruebas vive en la subcarpeta Spa.Tests: no se compila como parte del sitio -->
   <ItemGroup>
-    <None Include="Views\Home\nosotros.cshtml" />
+    <Compile Remove="Spa.Tests\**" />
+    <Content Remove="Spa.Tests\**" />
+    <None Remove="Spa.Tests\**" />
+    <EmbeddedResource Remove="Spa.Tests\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -21,6 +25,7 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+    <PackageReference Include="MySqlConnector" Version="2.6.1" />
     <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0" />
   </ItemGroup>
 

@@ -1,0 +1,5 @@
+@* Va dentro de <head>: estilos de animación y marca si la intro ya se vio en esta sesión *@
+<link rel="stylesheet" href="~/css/animaciones.css" asp-append-version="true" />
+<script>
+    try { if (sessionStorage.getItem("mdp-intro")) document.documentElement.classList.add("intro-vista"); } catch (e) { }
+</script>

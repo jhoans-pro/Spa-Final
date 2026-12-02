@@ -15,6 +15,8 @@ namespace Spa.Data
         public DbSet<Promocion> Promociones { get; set; }
         public DbSet<Cita> Citas { get; set; }
         public DbSet<Administrador> Administradores { get; set; }
+        public DbSet<MensajeContacto> MensajesContacto { get; set; }
+        public DbSet<Reclamo> Reclamos { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -43,6 +45,9 @@ namespace Spa.Data
                     .IsRequired(false);
 
                 e.Property(c => c.Password)
+                    .IsRequired(false);
+
+                e.Property(c => c.Telefono)
                     .IsRequired(false);
             });
 
@@ -74,6 +79,20 @@ namespace Spa.Data
                     .HasDefaultValue(string.Empty);
             });
 
+            // ── Mensajes de contacto ─────────────────────────────────────────
+            modelBuilder.Entity<MensajeContacto>(e =>
+            {
+                e.ToTable("MensajesContacto");
+            });
+
+            // ── Libro de Reclamaciones ───────────────────────────────────────
+            modelBuilder.Entity<Reclamo>(e =>
+            {
+                e.ToTable("Reclamos");
+                e.Property(r => r.MontoReclamado).HasPrecision(10, 2);
+                e.HasIndex(r => r.Token).IsUnique();
+            });
+
             // ── Administrador ────────────────────────────────────────────────
             modelBuilder.Entity<Administrador>(e =>
             {
@@ -90,6 +109,9 @@ namespace Spa.Data
             modelBuilder.Entity<Cita>(e =>
             {
                 e.HasIndex(c => new { c.ServicioId, c.FechaHora }).IsUnique();
+
+                // Acelera el reporte de citas por período (WHERE FechaHora BETWEEN ...)
+                e.HasIndex(c => c.FechaHora).HasDatabaseName("IX_Citas_FechaHora");
             });
         }
     }

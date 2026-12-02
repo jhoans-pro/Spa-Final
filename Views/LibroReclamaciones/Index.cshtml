@@ -1,0 +1,190 @@
+@using Spa.Infrastructure
+@using Spa.ViewModels
+@model ReclamoViewModel
+@{
+    ViewData["Title"] = "Libro de Reclamaciones";
+    var empresa = (EmpresaInfo)ViewBag.Empresa;
+}
+
+<style>
+    .lr-contenedor { max-width: 860px; margin: 30px auto 50px; padding: 0 16px; }
+    .lr-hoja { background: #fff; border: 1px solid #eadfd3; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.06); padding: 26px 28px; }
+    .lr-encabezado { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 2px solid #f0e6dd; padding-bottom: 14px; margin-bottom: 18px; color: #4e342e; font-size: 0.92rem; }
+    .lr-encabezado h2 { margin: 0 0 4px; font-size: 1.3rem; color: #6d331d; }
+    .lr-seccion { margin: 22px 0 10px; font-size: 1rem; font-weight: 800; color: #6d331d; text-transform: uppercase; letter-spacing: 0.4px; }
+    .lr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+    .lr-grid .completo { grid-column: 1 / -1; }
+    .lr-campo label { display: block; font-weight: 700; font-size: 0.88rem; color: #4e342e; margin-bottom: 5px; }
+    .lr-campo input:not([type=checkbox]):not([type=radio]), .lr-campo select, .lr-campo textarea {
+        width: 100%; box-sizing: border-box; min-height: 46px; padding: 10px 12px; border: 2px solid #dedede;
+        border-radius: 10px; font-size: 1rem; font-family: inherit; background: #fff; transition: border-color .25s, box-shadow .25s;
+    }
+    .lr-campo textarea { min-height: 110px; resize: vertical; }
+    .lr-campo input:focus, .lr-campo select:focus, .lr-campo textarea:focus { outline: none; border-color: #A0522D; box-shadow: 0 0 0 3px rgba(160,82,45,.12); }
+    .lr-opciones { display: flex; gap: 18px; flex-wrap: wrap; padding-top: 6px; }
+    .lr-opciones label { font-weight: 600; display: flex; gap: 6px; align-items: center; cursor: pointer; }
+    .lr-ayuda { font-size: 0.82rem; color: #6d4c41; margin-top: 4px; display: block; }
+    .lr-error { color: #b00020; font-size: 0.85rem; font-weight: 600; display: block; margin-top: 4px; }
+    .lr-aviso { background: #fff8f0; border: 1px solid #f0dcc8; border-radius: 10px; padding: 12px 14px; font-size: 0.86rem; color: #4e342e; line-height: 1.5; }
+    .lr-trampa { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+    .lr-boton { margin-top: 20px; width: 100%; padding: 14px; border: none; border-radius: 10px; background: #8c4327; color: #fff; font-weight: 800; font-size: 1rem; cursor: pointer; transition: background .2s, transform .1s; }
+    .lr-boton:hover { background: #6d331d; }
+    .lr-boton:active { transform: scale(0.99); }
+    @@media (max-width: 640px) { .lr-grid { grid-template-columns: 1fr; } .lr-hoja { padding: 20px 16px; } }
+</style>
+
+<section class="lr-contenedor">
+    <h1 class="titulo">LIBRO DE RECLAMACIONES</h1>
+
+    <div class="lr-hoja">
+        <div class="lr-encabezado">
+            <div>
+                <h2>Hoja de Reclamación virtual</h2>
+                <div><strong>@empresa.RazonSocial</strong>@(empresa.Ruc != null ? $" · RUC {empresa.Ruc}" : "")</div>
+                <div>@empresa.Direccion</div>
+            </div>
+            <div style="text-align:right;">
+                <div>Fecha: <strong>@HoraPeru.Hoy.ToString("dd/MM/yyyy")</strong></div>
+                <div>El número se asigna al enviar</div>
+            </div>
+        </div>
+
+        <div asp-validation-summary="ModelOnly" class="lr-error"></div>
+
+        <form asp-action="Index" method="post" novalidate>
+            <div class="lr-trampa" aria-hidden="true">
+                <label for="SitioWeb">No llenar</label>
+                <input asp-for="SitioWeb" tabindex="-1" autocomplete="off" />
+            </div>
+
+            <div class="lr-seccion">1. Identificación del consumidor</div>
+            <div class="lr-grid">
+                <div class="lr-campo">
+                    <label asp-for="Nombres">Nombres</label>
+                    <input asp-for="Nombres" maxlength="60" autocomplete="given-name" />
+                    <span asp-validation-for="Nombres" class="lr-error"></span>
+                </div>
+                <div class="lr-campo">
+                    <label asp-for="Apellidos">Apellidos</label>
+                    <input asp-for="Apellidos" maxlength="60" autocomplete="family-name" />
+                    <span asp-validation-for="Apellidos" class="lr-error"></span>
+                </div>
+                <div class="lr-campo">
+                    <label asp-for="TipoDocumento"></label>
+                    <select asp-for="TipoDocumento">
+                        @foreach (var t in ReclamoViewModel.TiposDocumento)
+                        {
+                            <option value="@t">@(t == "CE" ? "Carné de extranjería" : t)</option>
+                        }
+                    </select>
+                </div>
+                <div class="lr-campo">
+                    <label asp-for="NumeroDocumento"></label>
+                    <input asp-for="NumeroDocumento" maxlength="12" autocomplete="off" />
+                    <span asp-validation-for="NumeroDocumento" class="lr-error"></span>
+                </div>
+                <div class="lr-campo completo">
+                    <label asp-for="Domicilio">Domicilio</label>
+                    <input asp-for="Domicilio" maxlength="150" autocomplete="street-address" />
+                    <span asp-validation-for="Domicilio" class="lr-error"></span>
+                </div>
+                <div class="lr-campo">
+                    <label asp-for="Telefono"></label>
+                    <input asp-for="Telefono" type="tel" maxlength="9" inputmode="numeric" autocomplete="tel" />
+                    <span asp-validation-for="Telefono" class="lr-error"></span>
+                </div>
+                <div class="lr-campo">
+                    <label asp-for="Correo">Correo electrónico</label>
+                    <input asp-for="Correo" type="email" maxlength="100" autocomplete="email" />
+                    <span asp-validation-for="Correo" class="lr-error"></span>
+                </div>
+                <div class="lr-campo completo">
+                    <div class="lr-opciones">
+                        <label><input asp-for="EsMenorDeEdad" id="esMenor" /> Soy menor de edad</label>
+                    </div>
+                </div>
+                <div class="lr-campo completo" id="grupoApoderado">
+                    <label asp-for="Apoderado"></label>
+                    <input asp-for="Apoderado" maxlength="120" />
+                    <span asp-validation-for="Apoderado" class="lr-error"></span>
+                </div>
+            </div>
+
+            <div class="lr-seccion">2. Identificación del bien contratado</div>
+            <div class="lr-grid">
+                <div class="lr-campo">
+                    <label>Tipo</label>
+                    <div class="lr-opciones">
+                        <label><input type="radio" asp-for="TipoBien" value="Servicio" /> Servicio</label>
+                        <label><input type="radio" asp-for="TipoBien" value="Producto" /> Producto</label>
+                    </div>
+                    <span asp-validation-for="TipoBien" class="lr-error"></span>
+                </div>
+                <div class="lr-campo">
+                    <label asp-for="MontoReclamado"></label>
+                    <input asp-for="MontoReclamado" type="number" step="0.01" min="0" max="100000" placeholder="Opcional" />
+                    <span asp-validation-for="MontoReclamado" class="lr-error"></span>
+                </div>
+                <div class="lr-campo completo">
+                    <label asp-for="DescripcionBien"></label>
+                    <input asp-for="DescripcionBien" maxlength="200" placeholder="Ej. Masaje relajante de 60 min del 15/11/2026" />
+                    <span asp-validation-for="DescripcionBien" class="lr-error"></span>
+                </div>
+            </div>
+
+            <div class="lr-seccion">3. Detalle de la reclamación y pedido del consumidor</div>
+            <div class="lr-grid">
+                <div class="lr-campo completo">
+                    <div class="lr-opciones">
+                        <label><input type="radio" asp-for="Tipo" value="Reclamo" /> <span><strong>Reclamo:</strong> disconformidad con el servicio o producto.</span></label>
+                        <label><input type="radio" asp-for="Tipo" value="Queja" /> <span><strong>Queja:</strong> disconformidad con la atención recibida.</span></label>
+                    </div>
+                    <span asp-validation-for="Tipo" class="lr-error"></span>
+                </div>
+                <div class="lr-campo completo">
+                    <label asp-for="Detalle"></label>
+                    <textarea asp-for="Detalle" maxlength="2000" placeholder="Cuéntanos qué ocurrió (mínimo 20 caracteres)"></textarea>
+                    <span asp-validation-for="Detalle" class="lr-error"></span>
+                </div>
+                <div class="lr-campo completo">
+                    <label asp-for="Pedido"></label>
+                    <textarea asp-for="Pedido" maxlength="1000" placeholder="¿Qué solicitas? (ej. devolución, reprogramación)"></textarea>
+                    <span asp-validation-for="Pedido" class="lr-error"></span>
+                </div>
+            </div>
+
+            <div class="lr-seccion">4. Declaración</div>
+            <div class="lr-aviso">
+                La formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito
+                previo para interponer una denuncia ante el INDECOPI. El proveedor debe dar respuesta en un plazo no
+                mayor a <strong>15 días hábiles</strong> improrrogables, al correo indicado.
+            </div>
+            <div class="lr-campo" style="margin-top:10px;">
+                <div class="lr-opciones">
+                    <label><input asp-for="AceptaDeclaracion" /> Declaro que los datos consignados son verdaderos.</label>
+                </div>
+                <span asp-validation-for="AceptaDeclaracion" class="lr-error"></span>
+            </div>
+
+            <button type="submit" class="lr-boton">Enviar hoja de reclamación</button>
+        </form>
+    </div>
+</section>
+
+<script>
+    (function () {
+        const chk = document.getElementById("esMenor");
+        const grupo = document.getElementById("grupoApoderado");
+        const mostrar = () => grupo.style.display = chk.checked ? "" : "none";
+        chk.addEventListener("change", mostrar);
+        mostrar();
+
+        const doc = document.getElementById("NumeroDocumento");
+        const tipo = document.getElementById("TipoDocumento");
+        doc.addEventListener("input", () => {
+            doc.value = tipo.value === "DNI" ? doc.value.replace(/\D/g, "").slice(0, 8) : doc.value.replace(/[^A-Za-z0-9]/g, "").slice(0, 12);
+        });
+        const tel = document.getElementById("Telefono");
+        tel.addEventListener("input", () => { tel.value = tel.value.replace(/\D/g, "").slice(0, 9); });
+    })();
+</script>

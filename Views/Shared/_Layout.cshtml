@@ -1,4 +1,5 @@
-﻿@{
+@using Spa.Infrastructure
+@{
     var accion = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
     var controlador = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var clienteNombre = Context.Session.GetString("ClienteNombre");
@@ -17,10 +18,25 @@
     <link rel="stylesheet" href="/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="/css/responsive-fixes.css" asp-append-version="true" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        /* Contraste suficiente (WCAG AA) y mismo estilo que el resto del menú */
+        nav .nav-sesion { color: #4e342e; font-weight: 600; text-decoration: underline; }
+        nav .nav-sesion:hover { color: #a65131; }
+        .form-contacto label { display: block; font-size: 0.85rem; margin: 6px 0 3px; color: #fff; }
+        .contacto-aviso { padding: 8px 10px; border-radius: 6px; margin-bottom: 8px; font-size: 0.9rem; font-weight: 600; }
+        .contacto-ok { background: #e8f5e9; color: #1b5e20; }
+        .contacto-error { background: #fdecea; color: #b00020; }
+        .enlace-reclamos { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: #6d331d !important;
+            padding: 8px 12px; border-radius: 8px; font-weight: 700; text-decoration: none; transition: transform .2s, box-shadow .2s; }
+        .enlace-reclamos:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,.18); }
+    </style>
     @await RenderSectionAsync("Styles", required: false)
+    <partial name="_AnimacionesHead" />
+    <link rel="stylesheet" href="~/css/asistente.css" asp-append-version="true" />
 </head>
 
 <body class="@ViewData["BodyClass"]">
+    <partial name="_Preloader" />
     <header>
         <div class="logo">
             <img src="/images/logo.jpg" alt="Manos de Paz" />
@@ -41,11 +57,11 @@
                         <span style="background:#a65131;color:#fff;padding:2px 7px;border-radius:4px;font-size:12px;margin-left:4px;">VIP</span>
                     }
                 </span>
-                <a asp-controller="Cliente" asp-action="Logout" style="color:#888;font-size:14px;">Cerrar sesión</a>
+                <a asp-controller="Cliente" asp-action="Logout" class="nav-sesion">Cerrar sesión</a>
             }
             else
             {
-                <a asp-controller="Cliente" asp-action="Login" style="color:#6d4c41;font-size:14px;">Iniciar sesión</a>
+                <a asp-controller="Cliente" asp-action="Login" class="nav-sesion">Iniciar sesión</a>
             }
         </nav>
     </header>
@@ -65,12 +81,11 @@
                     brindar un excelente servicio de masajes terapéuticos.
                 </h3>
                 <p><strong>Horario de atención:</strong></p>
-                <p>Lun. a sáb. de 7:00 am a 21:00 pm</p>
-                <p>Dom. y feriados: 9:00 am a 19:00 pm</p>
+                <p>@HorarioAtencion.TextoDias: @HorarioAtencion.TextoHoras</p>
 
                 <div class="redes-sociales">
-                    <a href="https://www.facebook.com/" target="_blank"><i class="fab fa-facebook-f"></i></a>
-                    <a href="https://www.instagram.com/" target="_blank"><i class="fab fa-instagram"></i></a>
+                    <a href="https://www.facebook.com/" target="_blank" rel="noopener" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                    <a href="https://www.instagram.com/" target="_blank" rel="noopener" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
                 </div>
             </div>
 
@@ -83,17 +98,41 @@
                     <strong>Dirección:</strong><br />📍Av. Angamos Oeste 840 - Miraflores
                 </p>
                 <p><strong>E-mail:</strong><br />m.pazspa@gmail.com</p>
+                <p>
+                    <a asp-controller="LibroReclamaciones" asp-action="Index" class="enlace-reclamos">
+                        <i class="fas fa-book" aria-hidden="true"></i> Libro de Reclamaciones
+                    </a>
+                </p>
                 <div class="mapa">
                     <img src="/images/mapa.png" alt="Mapa ubicación" />
                 </div>
             </div>
 
-            <div class="footer-col form-contacto">
+            <div class="footer-col form-contacto" id="contacto">
                 <h3>¿Tienes una consulta? Escríbenos</h3>
-                <form>
-                    <input type="text" placeholder="Nombre" required />
-                    <input type="email" placeholder="Correo" required />
-                    <textarea placeholder="Escribe tu mensaje..." required></textarea>
+
+                @if (TempData["ContactoOk"] != null)
+                {
+                    <div class="contacto-aviso contacto-ok" role="status">@TempData["ContactoOk"]</div>
+                }
+                @if (TempData["ContactoError"] != null)
+                {
+                    <div class="contacto-aviso contacto-error" role="alert">@TempData["ContactoError"]</div>
+                }
+
+                <form asp-controller="Contacto" asp-action="Enviar" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="volverA" value="@(Context.Request.Path + Context.Request.QueryString)" />
+
+                    <label for="contacto-nombre">Nombre</label>
+                    <input type="text" id="contacto-nombre" name="nombre" minlength="2" maxlength="60" autocomplete="name" required />
+
+                    <label for="contacto-correo">Correo</label>
+                    <input type="email" id="contacto-correo" name="correo" maxlength="100" autocomplete="email" required />
+
+                    <label for="contacto-mensaje">Mensaje</label>
+                    <textarea id="contacto-mensaje" name="mensaje" minlength="10" maxlength="1000" required></textarea>
+
                     <button type="submit">Enviar</button>
                 </form>
             </div>
@@ -101,6 +140,7 @@
     </footer>
 
     <script src="/js/script.js"></script>
+    <script src="~/js/asistente.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 

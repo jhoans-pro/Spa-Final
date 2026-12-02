@@ -1,0 +1,73 @@
+@using Spa.Infrastructure
+@model Spa.Models.Reclamo
+@{
+    ViewData["Title"] = $"Reclamo N.º {Model.Codigo}";
+    Layout = "_AdminLayout";
+    bool vencido = Model.EstaVencido(HoraPeru.Hoy);
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="admin-mensaje-error" role="alert">@TempData["Error"]</div>
+}
+
+<p style="margin-bottom:14px;">
+    <a asp-action="Reclamos">← Volver a la lista</a>
+</p>
+
+<div class="admin-form" style="max-width:900px;">
+    <p>
+        <strong>@Model.Tipo</strong> registrado el @Model.Fecha.ToString("dd/MM/yyyy HH:mm") ·
+        Responder hasta el <strong style="@(vencido ? "color:#b00020;" : "")">@Model.FechaLimite.ToString("dd/MM/yyyy")</strong>
+        @if (vencido) { <span style="color:#b00020;font-weight:700;">(plazo vencido)</span> }
+    </p>
+
+    <h3 style="margin:18px 0 8px;color:#4e342e;">Consumidor</h3>
+    <table class="admin-tabla">
+        <tr><th style="width:30%;">Nombre</th><td>@Model.Nombres @Model.Apellidos</td></tr>
+        <tr><th>Documento</th><td>@Model.TipoDocumento @Model.NumeroDocumento</td></tr>
+        <tr><th>Domicilio</th><td>@Model.Domicilio</td></tr>
+        <tr><th>Celular</th><td>@Model.Telefono</td></tr>
+        <tr><th>Correo</th><td><a href="mailto:@Model.Correo?subject=Respuesta a su reclamo N.º @Model.Codigo">@Model.Correo</a></td></tr>
+        @if (Model.EsMenorDeEdad)
+        {
+            <tr><th>Apoderado</th><td>@Model.Apoderado</td></tr>
+        }
+    </table>
+
+    <h3 style="margin:18px 0 8px;color:#4e342e;">Bien contratado</h3>
+    <table class="admin-tabla">
+        <tr><th style="width:30%;">Tipo</th><td>@Model.TipoBien</td></tr>
+        <tr><th>Monto reclamado</th><td>@(Model.MontoReclamado.HasValue ? "S/ " + Model.MontoReclamado.Value.ToString("0.00") : "—")</td></tr>
+        <tr><th>Descripción</th><td>@Model.DescripcionBien</td></tr>
+    </table>
+
+    <h3 style="margin:18px 0 8px;color:#4e342e;">Detalle y pedido</h3>
+    <table class="admin-tabla">
+        <tr><th style="width:30%;">Detalle</th><td style="white-space:pre-wrap;">@Model.Detalle</td></tr>
+        <tr><th>Pedido</th><td style="white-space:pre-wrap;">@Model.Pedido</td></tr>
+    </table>
+
+    <h3 style="margin:22px 0 8px;color:#4e342e;">Acciones adoptadas por el proveedor</h3>
+    @if (Model.Estado == Spa.Models.Reclamo.EstadoAtendido)
+    {
+        <div class="admin-mensaje-exito">
+            Atendido el @Model.FechaRespuesta?.ToString("dd/MM/yyyy HH:mm")
+        </div>
+        <p style="white-space:pre-wrap;">@Model.Respuesta</p>
+    }
+    else
+    {
+        <form asp-action="ResponderReclamo" asp-route-id="@Model.Id" method="post">
+            <div class="admin-form-group">
+                <label for="respuesta">Respuesta al consumidor</label>
+                <textarea id="respuesta" name="respuesta" rows="6" minlength="20" maxlength="2000" required
+                          placeholder="Describe la solución o las acciones adoptadas (mínimo 20 caracteres)."></textarea>
+                <small>Al guardar, el reclamo queda como <strong>Atendido</strong>. Envía también esta respuesta al correo del consumidor.</small>
+            </div>
+            <div class="admin-form-acciones">
+                <button type="submit" class="admin-btn admin-btn-success">Guardar respuesta</button>
+            </div>
+        </form>
+    }
+</div>

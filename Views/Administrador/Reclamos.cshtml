@@ -1,0 +1,90 @@
+@using Spa.Infrastructure
+@model List<Spa.Models.Reclamo>
+@{
+    ViewData["Title"] = "Libro de Reclamaciones";
+    Layout = "_AdminLayout";
+    string? estado = ViewBag.Estado;
+    int pagina = ViewBag.Pagina;
+    int paginas = ViewBag.Paginas;
+    var hoy = HoraPeru.Hoy;
+}
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="admin-mensaje-exito" role="status">@TempData["Mensaje"]</div>
+}
+
+<p style="color:#6d4c41;margin-bottom:14px;">
+    Plazo legal de respuesta: <strong>15 días hábiles</strong> desde el día siguiente al registro.
+    Pendientes: <strong>@ViewBag.Pendientes</strong>
+</p>
+
+<div class="admin-busqueda">
+    <a asp-action="Reclamos" class="admin-btn admin-btn-sm @(estado == null ? "admin-btn-primary" : "admin-btn-secondary")">Todos</a>
+    <a asp-action="Reclamos" asp-route-estado="Pendiente" class="admin-btn admin-btn-sm @(estado == "Pendiente" ? "admin-btn-primary" : "admin-btn-secondary")">Pendientes</a>
+    <a asp-action="Reclamos" asp-route-estado="Atendido" class="admin-btn admin-btn-sm @(estado == "Atendido" ? "admin-btn-primary" : "admin-btn-secondary")">Atendidos</a>
+</div>
+
+<div class="admin-tabla-contenedor">
+    <table class="admin-tabla">
+        <thead>
+            <tr>
+                <th>N.º</th>
+                <th>Fecha</th>
+                <th>Tipo</th>
+                <th>Consumidor</th>
+                <th>Servicio / producto</th>
+                <th>Responder hasta</th>
+                <th>Estado</th>
+                <th>Acción</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="8" class="admin-sin-datos">No hay reclamos registrados.</td></tr>
+            }
+            @foreach (var r in Model)
+            {
+                bool vencido = r.EstaVencido(hoy);
+                <tr>
+                    <td style="white-space:nowrap;font-weight:700;">@r.Codigo</td>
+                    <td style="white-space:nowrap;">@r.Fecha.ToString("dd/MM/yyyy")</td>
+                    <td>@r.Tipo</td>
+                    <td>@r.Nombres @r.Apellidos<br /><small style="color:#8d6e63;">@r.TipoDocumento @r.NumeroDocumento</small></td>
+                    <td>@(r.DescripcionBien.Length > 60 ? r.DescripcionBien.Substring(0, 60) + "…" : r.DescripcionBien)</td>
+                    <td style="white-space:nowrap;@(vencido ? "color:#b00020;font-weight:700;" : "")">
+                        @r.FechaLimite.ToString("dd/MM/yyyy")
+                        @if (vencido) { <br /><small>¡Plazo vencido!</small> }
+                    </td>
+                    <td>
+                        @if (r.Estado == Spa.Models.Reclamo.EstadoPendiente)
+                        {
+                            <span class="estado-vencida">Pendiente</span>
+                        }
+                        else
+                        {
+                            <span class="estado-activa">Atendido</span>
+                        }
+                    </td>
+                    <td><a asp-action="Reclamo" asp-route-id="@r.Id" class="admin-btn admin-btn-primary admin-btn-sm">Ver</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (paginas > 1)
+{
+    <nav class="admin-paginacion" aria-label="Páginas de reclamos">
+        @if (pagina > 1)
+        {
+            <a asp-action="Reclamos" asp-route-estado="@estado" asp-route-pagina="@(pagina - 1)">← Anterior</a>
+        }
+        <span>Página @pagina de @paginas</span>
+        @if (pagina < paginas)
+        {
+            <a asp-action="Reclamos" asp-route-estado="@estado" asp-route-pagina="@(pagina + 1)">Siguiente →</a>
+        }
+    </nav>
+}

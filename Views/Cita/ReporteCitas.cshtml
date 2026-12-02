@@ -1,4 +1,4 @@
-@model List<Spa.Models.Cita>
+﻿@model Spa.ViewModels.ReporteCitasViewModel
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = "Reporte de Citas";
@@ -138,6 +138,24 @@
         border-color: #8c4327;
         background: #fff;
     }
+    .badge-pendiente {
+        background: #fff4e5;
+        color: #a15c00;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 0.8rem;
+    }
+    .reporte-error {
+        background: #fdecea;
+        color: #b00020;
+        border: 1px solid #f5c2c0;
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-top: 14px;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
     .badge-confirmada {
         background: #e6f4ea;
         color: #137333;
@@ -148,94 +166,171 @@
     }
 </style>
 
+@{
+    var inicioIso = Model.FechaInicio.ToString("yyyy-MM-dd");
+    var finIso = Model.FechaFin.ToString("yyyy-MM-dd");
+    var hoy = Spa.Infrastructure.HoraPeru.Hoy;
+    var inicioMes = new DateTime(hoy.Year, hoy.Month, 1);
+    var inicioSemana = hoy.AddDays(-(((int)hoy.DayOfWeek + 6) % 7)); // lunes
+    var mesPasado = inicioMes.AddMonths(-1);
+}
+
 <div class="reporte-container">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
-        <h2 style="font-size: 1.6rem; font-weight: 800; color: #2e2624; margin: 0;">Reporte de Citas</h2>
-        @if (Model != null && Model.Count > 0)
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 12px;">
+        <p style="margin: 0; color: #7a6d68;">
+            Período: <strong>@Model.FechaInicio.ToString("dd/MM/yyyy")</strong> al <strong>@Model.FechaFin.ToString("dd/MM/yyyy")</strong>
+        </p>
+        @if (Model.Error == null && Model.TotalCitas > 0)
         {
-            <a asp-action="DescargarReporteCsv"
-               asp-route-fechaInicio="@ViewBag.FechaInicio"
-               asp-route-fechaFin="@ViewBag.FechaFin"
+            <a asp-action="DescargarReporteCsv" data-sin-transicion
+               asp-route-fechaInicio="@inicioIso"
+               asp-route-fechaFin="@finIso"
                class="btn-spa-export">
                 <i class="fas fa-file-excel"></i> Descargar CSV / Excel
             </a>
         }
     </div>
-
-    <!-- Indicadores -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 24px;">
-        <div class="kpi-card">
-            <div class="kpi-title">TOTAL DE CITAS</div>
-            <div class="kpi-value">@(Model != null ? Model.Count : 0)</div>
-        </div>
-        <div class="kpi-card">
-            <div class="kpi-title">MONTO TOTAL RECAUDADO</div>
-            <div class="kpi-value" style="color: #8c4327;">S/ @ViewBag.TotalRecaudado</div>
-        </div>
-    </div>
+    <div style="margin-bottom: 16px;"></div>
 
     <!-- Filtros por Fecha -->
     <div class="filter-card">
-        <form asp-action="ReporteCitas" method="get" style="display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap;">
+        <form asp-action="ReporteCitas" method="get" id="formReporte" style="display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap;">
             <div>
-                <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #665b57; margin-bottom: 6px;">Fecha Inicio</label>
-                <input type="date" name="fechaInicio" value="@ViewBag.FechaInicio" class="form-input-spa" />
+                <label for="fechaInicio" style="display: block; font-size: 0.82rem; font-weight: 700; color: #665b57; margin-bottom: 6px;">Fecha Inicio</label>
+                <input type="date" id="fechaInicio" name="fechaInicio" value="@inicioIso" class="form-input-spa" required />
             </div>
             <div>
-                <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #665b57; margin-bottom: 6px;">Fecha Fin</label>
-                <input type="date" name="fechaFin" value="@ViewBag.FechaFin" class="form-input-spa" />
+                <label for="fechaFin" style="display: block; font-size: 0.82rem; font-weight: 700; color: #665b57; margin-bottom: 6px;">Fecha Fin</label>
+                <input type="date" id="fechaFin" name="fechaFin" value="@finIso" min="@inicioIso" class="form-input-spa" required />
             </div>
             <div style="display: flex; gap: 8px;">
                 <button type="submit" class="btn-spa-primary">
                     <i class="fas fa-filter"></i> Filtrar
                 </button>
-                <a asp-action="ReporteCitas" class="btn-spa-outline">
+                <a asp-action="ReporteCitas" class="btn-spa-outline" title="Volver al mes actual">
                     <i class="fas fa-undo"></i> Limpiar
                 </a>
             </div>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <a class="btn-spa-outline" asp-action="ReporteCitas" asp-route-fechaInicio="@hoy.ToString("yyyy-MM-dd")" asp-route-fechaFin="@hoy.ToString("yyyy-MM-dd")">Hoy</a>
+                <a class="btn-spa-outline" asp-action="ReporteCitas" asp-route-fechaInicio="@inicioSemana.ToString("yyyy-MM-dd")" asp-route-fechaFin="@inicioSemana.AddDays(6).ToString("yyyy-MM-dd")">Esta semana</a>
+                <a class="btn-spa-outline" asp-action="ReporteCitas" asp-route-fechaInicio="@inicioMes.ToString("yyyy-MM-dd")" asp-route-fechaFin="@inicioMes.AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd")">Este mes</a>
+                <a class="btn-spa-outline" asp-action="ReporteCitas" asp-route-fechaInicio="@mesPasado.ToString("yyyy-MM-dd")" asp-route-fechaFin="@inicioMes.AddDays(-1).ToString("yyyy-MM-dd")">Mes pasado</a>
+            </div>
         </form>
+
+        @if (Model.Error != null)
+        {
+            <div class="reporte-error"><i class="fas fa-exclamation-triangle"></i> @Model.Error</div>
+        }
     </div>
 
-    <!-- Tabla de Datos -->
-    <div class="table-card">
-        @if (Model != null && Model.Count > 0)
+    @if (Model.Error == null)
+    {
+        <!-- Indicadores -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; margin-bottom: 24px;">
+            <div class="kpi-card">
+                <div class="kpi-title">TOTAL DE CITAS</div>
+                <div class="kpi-value">@Model.TotalCitas</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">PERSONAS ATENDIDAS</div>
+                <div class="kpi-value">@Model.TotalPersonas</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">MONTO TOTAL RECAUDADO</div>
+                <div class="kpi-value" style="color: #8c4327;">S/ @Model.TotalRecaudado.ToString("N2")</div>
+            </div>
+        </div>
+
+        @if (Model.ResumenPorServicio.Count > 0)
         {
-            <table class="spa-table">
-                <thead>
-                    <tr>
-                        <th style="width: 60px;"># ID</th>
-                        <th>Cliente</th>
-                        <th>Servicio</th>
-                        <th>Fecha y Hora</th>
-                        <th style="text-align: center;">Personas</th>
-                        <th style="text-align: right;">Total</th>
-                        <th style="text-align: center;">Estado</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var c in Model)
-                    {
+            <div class="table-card" style="margin-bottom: 24px;">
+                <h3 style="font-size: 1.05rem; font-weight: 800; color: #2e2624; margin: 0 0 12px;">Resumen por servicio</h3>
+                <table class="spa-table">
+                    <thead>
                         <tr>
-                            <td style="font-weight: 600; color: #8c7f79;">#@c.Id</td>
-                            <td style="font-weight: 600; color: #2e2624;">@(c.Cliente?.Nombre ?? "Cliente #" + c.ClienteId)</td>
-                            <td>@(c.Servicio?.Nombre ?? "Servicio #" + c.ServicioId)</td>
-                            <td>@c.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td style="text-align: center;">@c.CantidadPersonas</td>
-                            <td style="text-align: right; font-weight: 700; color: #2e2624;">S/ @c.TotalFinal.ToString("F2")</td>
-                            <td style="text-align: center;">
-                                <span class="badge-confirmada">@(c.Confirmada ? "Confirmada" : "Pendiente")</span>
-                            </td>
+                            <th>Servicio</th>
+                            <th style="text-align: center;">Citas</th>
+                            <th style="text-align: right;">Total</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
-        }
-        else
-        {
-            <div style="text-align: center; padding: 40px 20px; color: #8c7f79;">
-                <i class="fas fa-calendar-times" style="font-size: 2.2rem; margin-bottom: 12px; color: #c4b5a8; display: block;"></i>
-                <p style="margin: 0; font-size: 0.95rem; font-weight: 600;">No se encontraron citas para el rango de fechas seleccionado.</p>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.ResumenPorServicio)
+                        {
+                            <tr>
+                                <td>@r.Servicio</td>
+                                <td style="text-align: center;">@r.Citas</td>
+                                <td style="text-align: right; font-weight: 700;">S/ @r.Total.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
             </div>
         }
-    </div>
+
+        <!-- Tabla de Datos -->
+        <div class="table-card">
+            @if (Model.TotalCitas > 0)
+            {
+                <table class="spa-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 60px;"># ID</th>
+                            <th>Cliente</th>
+                            <th>DNI</th>
+                            <th>Servicio</th>
+                            <th>Fecha y Hora</th>
+                            <th style="text-align: center;">Personas</th>
+                            <th style="text-align: right;">Total</th>
+                            <th style="text-align: center;">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.Citas)
+                        {
+                            <tr>
+                                <td style="font-weight: 600; color: #8c7f79;">#@c.Id</td>
+                                <td style="font-weight: 600; color: #2e2624;">@c.Cliente</td>
+                                <td>@c.Dni</td>
+                                <td>@c.Servicio</td>
+                                <td>@c.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td style="text-align: center;">@c.CantidadPersonas</td>
+                                <td style="text-align: right; font-weight: 700; color: #2e2624;">S/ @c.TotalFinal.ToString("N2")</td>
+                                <td style="text-align: center;">
+                                    @if (c.Confirmada)
+                                    {
+                                        <span class="badge-confirmada">Confirmada</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-pendiente">Pendiente</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <div style="text-align: center; padding: 40px 20px; color: #8c7f79;">
+                    <i class="fas fa-calendar-times" style="font-size: 2.2rem; margin-bottom: 12px; color: #c4b5a8; display: block;"></i>
+                    <p style="margin: 0; font-size: 0.95rem; font-weight: 600;">No se encontraron citas para el rango de fechas seleccionado.</p>
+                </div>
+            }
+        </div>
+    }
 </div>
+
+<script>
+    // La fecha fin no puede ser anterior a la fecha inicio
+    (function () {
+        const ini = document.getElementById("fechaInicio");
+        const fin = document.getElementById("fechaFin");
+        ini.addEventListener("change", function () {
+            fin.min = ini.value;
+            if (fin.value && fin.value < ini.value) fin.value = ini.value;
+        });
+    })();
+</script>

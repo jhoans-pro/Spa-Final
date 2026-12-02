@@ -3,11 +3,22 @@
 @{
     ViewData["Title"] = "Panel de Administración";
     Layout = "_AdminLayout";
+    var clientes = (List<Spa.Models.Cliente>)ViewBag.Clientes;
+    var mensajes = (List<Spa.Models.MensajeContacto>)ViewBag.Mensajes;
+    int pagina = ViewBag.Pagina;
+    int paginasCitas = ViewBag.PaginasCitas;
+    int paginaClientes = ViewBag.PaginaClientes;
+    int paginasClientes = ViewBag.PaginasClientes;
+    string? buscar = ViewBag.Buscar;
 }
 
 @if (TempData["Mensaje"] != null)
 {
-    <div class="admin-mensaje-exito">@TempData["Mensaje"]</div>
+    <div class="admin-mensaje-exito" role="status">@TempData["Mensaje"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="admin-mensaje-error" role="alert">@TempData["Error"]</div>
 }
 
 <div class="admin-cards">
@@ -27,6 +38,14 @@
         <h3>Servicios</h3>
         <p class="valor">@ViewBag.TotalServicios</p>
     </div>
+    <a class="admin-card" asp-action="Reclamos" asp-route-estado="Pendiente" style="text-decoration:none;color:inherit;">
+        <h3>Reclamos pendientes</h3>
+        <p class="valor" style="@(ViewBag.ReclamosVencidos > 0 ? "color:#b00020;" : "")">@ViewBag.ReclamosPendientes</p>
+        @if (ViewBag.ReclamosVencidos > 0)
+        {
+            <small style="color:#b00020;font-weight:700;">@ViewBag.ReclamosVencidos con plazo vencido</small>
+        }
+    </a>
 </div>
 
 <!-- ══ CITAS ══════════════════════════════════════════ -->
@@ -55,15 +74,14 @@
             {
                 <tr>
                     <td>@cita.Cliente.Nombre @cita.Cliente.Apellido</td>
-                    <td>@cita.Servicio.Nombre</td>
+                    <td>@cita.Servicio.Nombre <small style="color:#8d6e63;">(@cita.Servicio.Duracion)</small></td>
                     <td>@cita.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
                     <td>@cita.CantidadPersonas</td>
                     <td>S/ @cita.TotalFinal.ToString("0.00")</td>
                     <td>
                         <form asp-action="EliminarCita" asp-route-id="@cita.Id" method="post" style="display:inline;">
-                            @Html.AntiForgeryToken()
                             <button type="submit" class="admin-btn admin-btn-danger admin-btn-sm"
-                                    onclick="return confirm('¿Eliminar esta cita?');">
+                                    onclick="return confirm('¿Eliminar esta cita? Esta acción no se puede deshacer.');">
                                 Eliminar
                             </button>
                         </form>
@@ -74,8 +92,34 @@
     </table>
 </div>
 
+@if (paginasCitas > 1)
+{
+    <nav class="admin-paginacion" aria-label="Páginas de citas">
+        @if (pagina > 1)
+        {
+            <a asp-action="Panel" asp-route-pagina="@(pagina - 1)" asp-route-paginaClientes="@paginaClientes" asp-route-buscar="@buscar">← Anterior</a>
+        }
+        <span>Página @pagina de @paginasCitas</span>
+        @if (pagina < paginasCitas)
+        {
+            <a asp-action="Panel" asp-route-pagina="@(pagina + 1)" asp-route-paginaClientes="@paginaClientes" asp-route-buscar="@buscar">Siguiente →</a>
+        }
+    </nav>
+}
+
 <!-- ══ CLIENTES ═══════════════════════════════════════ -->
-<h2 style="margin:40px 0 12px;color:#4e342e;">Clientes registrados</h2>
+<h2 id="clientes" style="margin:40px 0 12px;color:#4e342e;">Clientes registrados</h2>
+
+<form asp-action="Panel" method="get" class="admin-busqueda" role="search">
+    <input type="hidden" name="pagina" value="@pagina" />
+    <label for="buscar" style="position:absolute;left:-9999px;">Buscar cliente</label>
+    <input type="search" id="buscar" name="buscar" value="@buscar" maxlength="100" placeholder="Buscar por DNI, nombre o correo" />
+    <button type="submit" class="admin-btn admin-btn-primary admin-btn-sm">Buscar</button>
+    @if (!string.IsNullOrEmpty(buscar))
+    {
+        <a asp-action="Panel" class="admin-btn admin-btn-secondary admin-btn-sm">Limpiar</a>
+    }
+</form>
 
 <div class="admin-tabla-contenedor">
     <table class="admin-tabla">
@@ -86,46 +130,103 @@
                 <th>Apellido</th>
                 <th>Tipo</th>
                 <th>Correo</th>
+                <th>Celular</th>
                 <th>Acción</th>
             </tr>
         </thead>
         <tbody>
-            @if (ViewBag.Clientes == null || ((List<Spa.Models.Cliente>)ViewBag.Clientes).Count == 0)
+            @if (clientes.Count == 0)
             {
                 <tr>
-                    <td colspan="6" class="admin-sin-datos">No hay clientes registrados.</td>
+                    <td colspan="7" class="admin-sin-datos">
+                        @(string.IsNullOrEmpty(buscar) ? "No hay clientes registrados." : "Ningún cliente coincide con la búsqueda.")
+                    </td>
                 </tr>
             }
-            else
+            @foreach (var cliente in clientes)
             {
-                foreach (var cliente in (List<Spa.Models.Cliente>)ViewBag.Clientes)
-                {
-                    <tr>
-                        <td>@cliente.Dni</td>
-                        <td>@cliente.Nombre</td>
-                        <td>@cliente.Apellido</td>
-                        <td>
-                            @if (cliente.TipoCliente == "VIP")
-                            {
-                                <span style="background:#a65131;color:#fff;padding:2px 8px;border-radius:4px;font-size:12px;">VIP</span>
-                            }
-                            else
-                            {
-                                <span>Regular</span>
-                            }
-                        </td>
-                        <td>@(cliente.Correo ?? "—")</td>
-                        <td>
-                            <form asp-action="EliminarCliente" asp-route-id="@cliente.Id" method="post" style="display:inline;">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="admin-btn admin-btn-danger admin-btn-sm"
-                                        onclick="return confirm('¿Eliminar este cliente? También se eliminarán sus citas.');">
-                                    Eliminar
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                }
+                <tr>
+                    <td>@cliente.Dni</td>
+                    <td>@cliente.Nombre</td>
+                    <td>@cliente.Apellido</td>
+                    <td>
+                        @if (cliente.TipoCliente == "VIP")
+                        {
+                            <span style="background:#a65131;color:#fff;padding:2px 8px;border-radius:4px;font-size:12px;">VIP</span>
+                        }
+                        else
+                        {
+                            <span>Regular</span>
+                        }
+                    </td>
+                    <td>@(cliente.Correo ?? "—")</td>
+                    <td>@(cliente.Telefono ?? "—")</td>
+                    <td>
+                        <form asp-action="EliminarCliente" asp-route-id="@cliente.Id" method="post" style="display:inline;">
+                            <button type="submit" class="admin-btn admin-btn-danger admin-btn-sm"
+                                    onclick="return confirm('¿Eliminar este cliente? Solo es posible si no tiene citas.');">
+                                Eliminar
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (paginasClientes > 1)
+{
+    <nav class="admin-paginacion" aria-label="Páginas de clientes">
+        @if (paginaClientes > 1)
+        {
+            <a asp-action="Panel" asp-route-pagina="@pagina" asp-route-paginaClientes="@(paginaClientes - 1)" asp-route-buscar="@buscar" asp-fragment="clientes">← Anterior</a>
+        }
+        <span>Página @paginaClientes de @paginasClientes</span>
+        @if (paginaClientes < paginasClientes)
+        {
+            <a asp-action="Panel" asp-route-pagina="@pagina" asp-route-paginaClientes="@(paginaClientes + 1)" asp-route-buscar="@buscar" asp-fragment="clientes">Siguiente →</a>
+        }
+    </nav>
+}
+
+<!-- ══ MENSAJES DE CONTACTO ══════════════════════════ -->
+<h2 style="margin:40px 0 12px;color:#4e342e;">Mensajes de contacto <small style="font-size:0.8rem;color:#8d6e63;">(últimos 20)</small></h2>
+
+<div class="admin-tabla-contenedor">
+    <table class="admin-tabla">
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Nombre</th>
+                <th>Correo</th>
+                <th>Mensaje</th>
+                <th>Acción</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (mensajes.Count == 0)
+            {
+                <tr>
+                    <td colspan="5" class="admin-sin-datos">No hay mensajes.</td>
+                </tr>
+            }
+            @foreach (var m in mensajes)
+            {
+                <tr>
+                    <td>@m.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@m.Nombre</td>
+                    <td><a href="mailto:@m.Correo">@m.Correo</a></td>
+                    <td style="max-width:420px;white-space:pre-wrap;">@m.Mensaje</td>
+                    <td>
+                        <form asp-action="EliminarMensaje" asp-route-id="@m.Id" method="post" style="display:inline;">
+                            <button type="submit" class="admin-btn admin-btn-danger admin-btn-sm"
+                                    onclick="return confirm('¿Eliminar este mensaje?');">
+                                Eliminar
+                            </button>
+                        </form>
+                    </td>
+                </tr>
             }
         </tbody>
     </table>

@@ -1,4 +1,4 @@
-﻿@model List<Spa.Models.Promocion>
+@model List<Spa.Models.Promocion>
 @{
     ViewData["Title"] = "Promociones";
 }
@@ -33,8 +33,16 @@
                         }
 
                         <div class="promocion-precio">
-                            S/ @promo.Precio
+                            S/ @promo.Precio.ToString("0.00")
                         </div>
+
+                        @if (promo.FechaFin.HasValue)
+                        {
+                            <p class="promocion-vigencia" style="text-align:center;font-size:0.9rem;color:#6d4c41;margin:-4px 0 12px;">
+                                <i class="fas fa-calendar-check" aria-hidden="true"></i>
+                                Válido hasta el <strong>@promo.FechaFin.Value.ToString("dd/MM/yyyy")</strong>
+                            </p>
+                        }
 
                         <a asp-controller="Cita"
                            asp-action="Crear"
@@ -51,7 +59,8 @@
         else
         {
             <div style="grid-column:1/-1;text-align:center;padding:60px;">
-                <h3>No hay promociones disponibles.</h3>
+                <h3>No hay promociones disponibles en este momento.</h3>
+                <p style="margin-top:10px;">Revisa nuestros <a asp-controller="Servicios" asp-action="Index">servicios</a>.</p>
             </div>
         }
     </div>

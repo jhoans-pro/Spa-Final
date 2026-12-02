@@ -1,206 +1,302 @@
-﻿@{
-    ViewData["Title"] = "Cita";
+@using Spa.Infrastructure
+@using Spa.ViewModels
+@model CitaFormViewModel
+@{
+    ViewData["Title"] = "Agenda tu cita";
+    var catalogo = (Dictionary<string, ServicioCatalogo>)ViewBag.Catalogo;
+    var cliente = (Spa.Models.Cliente)ViewBag.ClienteSesion;
+    bool esVip = ViewBag.EsVip == true;
+    bool desdeAsistente = ViewBag.DesdeAsistente == true;
+    var hoyIso = HoraPeru.Hoy.ToString("yyyy-MM-dd");
+    var maxIso = HoraPeru.Hoy.AddDays(HorarioAtencion.MaxDiasAnticipacion).ToString("yyyy-MM-dd");
 }
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<style>
+    .flatpickr-day.selected { background: #43281c !important; border-color: #43281c !important; }
+
+    .campo-error, .field-validation-error { color: #b00020; display: block; margin-top: 4px; font-size: 0.85em; font-weight: 600; }
+    .input-validation-error { border-color: #b00020 !important; }
+
+    .cita-resumen {
+        background: #fff8f0; border: 1px solid #f0dcc8; border-radius: 10px;
+        padding: 12px 14px; color: #4e342e; font-size: 0.92rem;
+    }
+    .cita-resumen .total { font-size: 1.15rem; font-weight: 800; color: #8c4327; margin-top: 4px; }
+    .cita-identidad {
+        background: #f5efe6; border-radius: 10px; padding: 10px 12px;
+        font-size: 0.92rem; color: #4e342e;
+    }
+    .badge-vip { background: #a65131; color: #fff; padding: 1px 7px; border-radius: 4px; font-size: 0.75rem; margin-left: 4px; }
+    .aviso-asistente { background: #e8f0fe; color: #1a3e72; border-radius: 10px; padding: 10px 12px; font-size: 0.9rem; }
+    #imgServicio { transition: opacity 0.3s ease-in-out; object-fit: cover; }
+    .ayuda { color: #8B4513; display: block; margin-top: 4px; font-size: 0.85em; }
+</style>
+
 <section class="contacto-cita">
     <h1 class="titulo">AGENDA TU CITA</h1>
 
     <div class="cita-container">
         <div class="cita-imagen">
-            <img src="/images/cita.png" alt="Mujer relajándose en spa">
+            <img id="imgServicio" src="/images/cita.png" alt="Imagen del servicio seleccionado">
         </div>
 
         <div class="cita-formulario">
             <h2>SEPARA TU CITA</h2>
+
             @if (TempData["MensajeExito"] != null)
             {
-                <div style="
-                    background-color: #e8f5e9;
-                    color: #1b5e20;
-                    border: 1px solid #81c784;
-                    padding: 12px;
-                    margin-bottom: 18px;
-                    border-radius: 8px;
-                    text-align: center;
-                    font-weight: bold;"
-                    role="alert">
-
+                <div style="background-color:#e8f5e9;color:#1b5e20;border:1px solid #81c784;padding:12px;margin-bottom:18px;border-radius:8px;text-align:center;font-weight:bold;" role="status">
                     @TempData["MensajeExito"]
                 </div>
             }
 
+            <form asp-controller="Cita" asp-action="Crear" method="post" id="formCita" class="form-cita" novalidate>
+                @Html.AntiForgeryToken()
 
-            <form asp-action="Crear"
-                  method="post"
-                  id="formCita"
-                  class="form-cita">
-                <!-- Campo DNI solo en su propia fila -->
-                <div class="form-group">
-                    <label for="dni">DNI</label>
-
-                    <input type="text"
-                    id="dni"
-                    name="dni"
-                    maxlength="8"
-                    minlength="8"
-                    inputmode="numeric"
-                    pattern="[0-9]{8}"
-                    title="El DNI debe contener exactamente 8 números."
-                    autocomplete="off"
-                    required>
-
-                    <small id="errorDni"
-                    style="color: #b00020; display: block; margin-top: 4px;">
-                    </small>
-
-                    @Html.ValidationMessage(
-                    "dni",
-                    "",
-                    new { style = "color: #b00020; display: block; margin-top: 4px;" }
-                    )
+                <div class="cita-identidad">
+                    Reservando como <strong>@cliente.Nombre @cliente.Apellido</strong> · DNI @cliente.Dni
+                    @if (esVip)
+                    {
+                        <span class="badge-vip">VIP −15%</span>
+                    }
                 </div>
 
-                <!-- Nombre y Apellido en una misma fila -->
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="nombre">Nombre</label>
-                        <input type="text" id="nombre" name="nombre" required>
+                @if (desdeAsistente)
+                {
+                    <div class="aviso-asistente" role="status">
+                        🤖 El asistente completó tu cita. Revisa los datos y presiona <strong>Agendar cita</strong>.
                     </div>
-
-                    <div class="form-group">
-                        <label for="apellido">Apellido</label>
-                        <input type="text" id="apellido" name="apellido" required>
-                    </div>
-                </div>
+                }
 
                 <div class="form-group">
-                    <label for="fecha">Fecha</label>
-                    <input type="date" id="fecha" name="fecha" required>
-                    @Html.ValidationMessage(
-                        "fecha",
-                        "",
-                        new
-                        {
-                            style = "color: #b00020; display: block; margin-top: 4px;"
-                        }
-                    )
-                </div>
-
-                <div class="form-group">
-                    <label for="hora">Hora</label>
-                    <input type="time" id="hora" name="hora" min="10:00" max="21:00" required>
-                    <small id="ayudaHora" style="color:#8B4513;">Horario de atención: 10:00 am - 9:00 pm</small>
-                    @Html.ValidationMessage(
-                        "hora",
-                        "",
-                        new
-                        {
-                            style = "color: #b00020; display: block; margin-top: 4px;"
-                        }
-                    )
+                    <label for="telefono">Celular de contacto</label>
+                    <input type="tel" id="telefono" name="Telefono" value="@Model.Telefono" maxlength="9" inputmode="numeric"
+                           placeholder="9 dígitos (ej. 987654321)" autocomplete="tel" required aria-describedby="err-telefono">
+                    <span id="err-telefono" class="campo-error" aria-live="polite">@Html.ValidationMessage("Telefono")</span>
                 </div>
 
                 <div class="form-group">
                     <label for="servicio">Servicio</label>
-                    <select id="servicio" name="servicio" required>
-                        
-
-                            <option value="">Tipo Servicio</option>
-
-                            <option value="masaje-relajante"
-                                    selected="@(ViewBag.ServicioSeleccionado == "masaje-relajante")">
-                                Masaje Relajante
-                            </option>
-
-                            <option value="masaje-piedras-calientes"
-                                    selected="@(ViewBag.ServicioSeleccionado == "masaje-piedras-calientes")">
-                                Masaje de piedras calientes
-                            </option>
-
-                            <option value="masaje-descontracturante"
-                                    selected="@(ViewBag.ServicioSeleccionado == "masaje-descontracturante")">
-                                Masaje descontracturante
-                            </option>
-
-                            <option value="facial-express"
-                                    selected="@(ViewBag.ServicioSeleccionado == "facial-express")">
-                                Facial express
-                            </option>
-
-                            <option value="facial-profundo"
-                                    selected="@(ViewBag.ServicioSeleccionado == "facial-profundo")">
-                                Facial profundo
-                            </option>
-
-                            <option value="facial-rejuvenecedor"
-                                    selected="@(ViewBag.ServicioSeleccionado == "facial-rejuvenecedor")">
-                                Facial rejuvenecedor
-                            </option>
-
-                            <option value="camara-vapor"
-                                    selected="@(ViewBag.ServicioSeleccionado == "camara-vapor")">
-                                Cámara a vapor
-                            </option>
-
-                            <option value="camara-seca"
-                                    selected="@(ViewBag.ServicioSeleccionado == "camara-seca")">
-                                Cámara seca
-                            </option>
-
-                            <option value="tina-hidromasaje"
-                                    selected="@(ViewBag.ServicioSeleccionado == "tina-hidromasaje")">
-                                Tina de hidromasajes
-                            </option>
-                            
-                            @if (ViewBag.Promociones != null)
+                    <select id="servicio" name="Servicio" required aria-describedby="err-servicio">
+                        <option value="">Selecciona un servicio</option>
+                        <optgroup label="Servicios">
+                            @foreach (var item in catalogo.Where(c => !c.Value.EsPromocion))
                             {
-                                foreach (var promo in ViewBag.Promociones)
-                                {
-                                    <option value="promo-db-@promo.Id" data-precio="@promo.Precio">
-                                        @promo.Nombre
-                                    </option>
-                                }
+                                <option value="@item.Key" selected="@(Model.Servicio == item.Key)" disabled="@(item.Value.Opciones.Count == 0)">@item.Value.Nombre</option>
                             }
-                            
+                        </optgroup>
+                        @if (catalogo.Any(c => c.Value.EsPromocion))
+                        {
+                            <optgroup label="Promociones vigentes">
+                                @foreach (var item in catalogo.Where(c => c.Value.EsPromocion))
+                                {
+                                    <option value="@item.Key" selected="@(Model.Servicio == item.Key)">@item.Value.Nombre</option>
+                                }
+                            </optgroup>
+                        }
                     </select>
-                </div>
-                <div class="form-group">
-                    <label for="duracion">Duración</label>
-                    <select id="duracion" name="duracion" required>
-                        <option value="">Selecciona una duración</option>
-                    </select>
-                </div>
-                @Html.AntiForgeryToken()
-                <!-- Después de la selección de duración -->
-                <div id="campoPersonas" class="form-group campo-personas" style="display:none;">
-                    <label for="personas">¿Cuántas personas?</label>
-
-                    <input type="number"
-                           id="personas"
-                           name="cantidadPersonas"
-                           min="1"
-                           max="20"
-                           value="1" />
-
-                    <small>Máximo 20 personas</small>
+                    <span id="err-servicio" class="campo-error" aria-live="polite">@Html.ValidationMessage("Servicio")</span>
                 </div>
 
-                <p id="precioFinal" style="font-weight: bold; margin-top: 10px;"></p>
-                <input type="hidden" id="precioInput" name="Precio" value="0" />
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="duracion">Duración</label>
+                        <select id="duracion" name="Duracion" required aria-describedby="err-duracion">
+                            <option value="">Primero elige un servicio</option>
+                        </select>
+                        <span id="err-duracion" class="campo-error" aria-live="polite">@Html.ValidationMessage("Duracion")</span>
+                    </div>
 
-                <button type="submit" class="btn-agendar">Agendar</button>
-                <div class="decoracion-floral">
-                    <!-- Decoración floral se agregará con CSS -->
+                    <div class="form-group" id="grupoPersonas">
+                        <label for="personas">Personas</label>
+                        <select id="personas" name="CantidadPersonas" aria-describedby="err-personas">
+                            @for (var i = 1; i <= CatalogoServicios.MaxPersonas; i++)
+                            {
+                                <option value="@i" selected="@(Model.CantidadPersonas == i)">@i</option>
+                            }
+                        </select>
+                        <span id="err-personas" class="campo-error" aria-live="polite">@Html.ValidationMessage("CantidadPersonas")</span>
+                    </div>
                 </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="fecha">Fecha</label>
+                        <input type="text" id="fecha" name="Fecha" value="@Model.Fecha" placeholder="dd/mm/aaaa"
+                               required aria-describedby="err-fecha" data-min="@hoyIso" data-max="@maxIso">
+                        <span id="err-fecha" class="campo-error" aria-live="polite">@Html.ValidationMessage("Fecha")</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="hora">Hora</label>
+                        <select id="hora" name="Hora" required aria-describedby="err-hora ayuda-hora" data-inicial="@Model.Hora">
+                            <option value="">Elige servicio y fecha</option>
+                        </select>
+                        <small id="ayuda-hora" class="ayuda">@HorarioAtencion.TextoCompleto · solo se muestran horarios libres</small>
+                        <span id="err-hora" class="campo-error" aria-live="polite">@Html.ValidationMessage("Hora")</span>
+                    </div>
+                </div>
+
+                <div class="cita-resumen" id="resumen" aria-live="polite" style="display:none">
+                    <div id="resumenDetalle"></div>
+                    <div id="resumenDescuento"></div>
+                    <div class="total" id="resumenTotal"></div>
+                </div>
+
+                <button type="submit" class="btn-agendar">Agendar cita</button>
             </form>
         </div>
-
     </div>
 </section>
-<!-- Modal de confirmación de cita -->
-<div id="modalCita" class="modal" style="display:none;">
-    <div class="modal-content">
-        <span class="close" id="cerrarModal">&times;</span>
-        <h2>Tu cita ha sido registrada</h2>
-        <p id="resumenCita"></p>
-    </div>
-</div>
+
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/es.js"></script>
+
+<script>
+(function () {
+    // Precios y duraciones vienen de la base de datos (no están escritos en JavaScript)
+    const catalogo = @Html.Raw((string)ViewBag.CatalogoJson);
+    const esVip = @(esVip ? "true" : "false");
+    const duracionInicial = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Duracion ?? ""));
+
+    const form = document.getElementById("formCita");
+    const selServicio = document.getElementById("servicio");
+    const selDuracion = document.getElementById("duracion");
+    const selPersonas = document.getElementById("personas");
+    const grupoPersonas = document.getElementById("grupoPersonas");
+    const selHora = document.getElementById("hora");
+    const inputFecha = document.getElementById("fecha");
+    const img = document.getElementById("imgServicio");
+    const resumen = document.getElementById("resumen");
+    let horaDeseada = selHora.dataset.inicial || "";
+
+    // ---------- Calendario (todos los días, máx. 90 días) ----------
+    if (typeof flatpickr !== "undefined") {
+        flatpickr(inputFecha, {
+            locale: flatpickr.l10ns.es,
+            dateFormat: "Y-m-d",
+            altInput: true,
+            altFormat: "d/m/Y",
+            minDate: inputFecha.dataset.min,
+            maxDate: inputFecha.dataset.max,
+            onChange: cargarHoras
+        });
+    } else {
+        // Si el CDN no carga, se usa el selector de fecha nativo del navegador
+        inputFecha.type = "date";
+        inputFecha.min = inputFecha.dataset.min;
+        inputFecha.max = inputFecha.dataset.max;
+        inputFecha.addEventListener("change", cargarHoras);
+    }
+
+    function opcionActual() {
+        const s = catalogo[selServicio.value];
+        if (!s) return null;
+        return s.opciones.find(o => o.duracion === selDuracion.value) || null;
+    }
+
+    function cargarDuraciones() {
+        const s = catalogo[selServicio.value];
+        const anterior = selDuracion.value || duracionInicial;
+        selDuracion.innerHTML = "";
+
+        if (!s) {
+            selDuracion.add(new Option("Primero elige un servicio", ""));
+        } else {
+            s.opciones.forEach(o => {
+                const etiqueta = `${o.duracion} – S/ ${o.precio.toFixed(2)}`;
+                selDuracion.add(new Option(etiqueta, o.duracion, false, o.duracion === anterior));
+            });
+        }
+
+        const ruta = s ? s.imagen : "/images/cita.png";
+        img.style.opacity = "0.2";
+        setTimeout(() => { img.src = ruta; img.style.opacity = "1"; }, 150);
+
+        actualizarTodo();
+    }
+
+    // Pide al servidor los turnos LIBRES (descuenta citas ya tomadas y horas pasadas)
+    let peticion = 0;
+    async function cargarHoras() {
+        const servicio = selServicio.value, duracion = selDuracion.value, fecha = inputFecha.value;
+        if (selHora.value) horaDeseada = selHora.value;
+        selHora.innerHTML = "";
+
+        if (!servicio || !duracion || !fecha) {
+            selHora.add(new Option("Elige servicio y fecha", ""));
+            return;
+        }
+
+        selHora.add(new Option("Buscando horarios…", ""));
+        const id = ++peticion;
+        try {
+            const url = `/Cita/Disponibilidad?servicio=${encodeURIComponent(servicio)}&duracion=${encodeURIComponent(duracion)}&fecha=${encodeURIComponent(fecha)}`;
+            const r = await fetch(url, { headers: { "Accept": "application/json" } });
+            const datos = await r.json();
+            if (id !== peticion) return; // llegó una respuesta más nueva
+
+            selHora.innerHTML = "";
+            if (!datos.horas || datos.horas.length === 0) {
+                selHora.add(new Option(datos.mensaje || "Sin horarios libres", ""));
+                return;
+            }
+            selHora.add(new Option("Elige la hora", ""));
+            datos.horas.forEach(h => selHora.add(new Option(h, h, false, h === horaDeseada)));
+        } catch {
+            selHora.innerHTML = "";
+            selHora.add(new Option("No se pudo cargar. Intenta de nuevo", ""));
+        }
+    }
+
+    function actualizarResumen() {
+        const op = opcionActual();
+        if (!op) { resumen.style.display = "none"; return; }
+
+        const personas = op.paraDos ? 2 : (parseInt(selPersonas.value, 10) || 1);
+        const unidades = op.paraDos ? 1 : personas;
+        const subtotal = op.precio * unidades;
+        const total = esVip ? Math.round(subtotal * 0.85 * 100) / 100 : subtotal;
+
+        document.getElementById("resumenDetalle").textContent = op.paraDos
+            ? `Precio para 2 personas: S/ ${op.precio.toFixed(2)}`
+            : `S/ ${op.precio.toFixed(2)} × ${personas} persona(s) = S/ ${subtotal.toFixed(2)}`;
+        document.getElementById("resumenDescuento").textContent = esVip ? "Descuento VIP: −15%" : "";
+        document.getElementById("resumenTotal").textContent = `Total a pagar: S/ ${total.toFixed(2)}`;
+        resumen.style.display = "";
+    }
+
+    function actualizarTodo() {
+        const op = opcionActual();
+        grupoPersonas.style.display = (op && op.paraDos) ? "none" : "";   // "Para dos" ya incluye 2 personas
+        actualizarResumen();
+        cargarHoras();
+    }
+
+    const tel = document.getElementById("telefono");
+    tel.addEventListener("input", () => { tel.value = tel.value.replace(/\D/g, "").slice(0, 9); });
+
+    // ---------- Validación antes de enviar (el servidor vuelve a validar todo) ----------
+    form.addEventListener("submit", e => {
+        const errores = [];
+        if (!/^9\d{8}$/.test(tel.value)) errores.push("El celular debe tener 9 dígitos y empezar con 9.");
+        if (!selServicio.value) errores.push("Selecciona un servicio.");
+        if (!selDuracion.value) errores.push("Selecciona una duración.");
+        if (!inputFecha.value) errores.push("Selecciona una fecha.");
+        if (!selHora.value) errores.push("Selecciona una hora libre.");
+
+        if (errores.length) {
+            e.preventDefault();
+            alert(errores.join("\n"));
+        }
+    });
+
+    selServicio.addEventListener("change", cargarDuraciones);
+    selDuracion.addEventListener("change", actualizarTodo);
+    selPersonas.addEventListener("change", actualizarResumen);
+    selHora.addEventListener("change", () => { horaDeseada = selHora.value; });
+
+    cargarDuraciones();
+})();
+</script>

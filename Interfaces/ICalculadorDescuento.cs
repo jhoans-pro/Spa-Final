@@ -5,6 +5,7 @@ namespace Spa.Interfaces
     // DIP: Es una abstracción pura. El sistema depende de esta interfaz 
     public interface ICalculadorDescuento
     {
-        decimal CalcularTotal(Servicio servicio, int cantidadPersonas);
+        /// <param name="unidades">Veces que se cobra el precio base (debe ser >= 1).</param>
+        decimal CalcularTotal(Servicio servicio, int unidades);
     }
 }

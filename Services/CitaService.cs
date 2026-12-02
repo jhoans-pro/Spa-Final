@@ -25,24 +25,22 @@ namespace Spa.Services
             Servicio servicio,
             DateTime fecha,
             int cantidadPersonas,
+            int unidadesCobro,
             ICalculadorDescuento estrategiaDescuento)
         {
             // OCP: El cálculo del total se delega a la estrategia
-            decimal totalCalculado = estrategiaDescuento.CalcularTotal(servicio, cantidadPersonas);
+            decimal totalCalculado = estrategiaDescuento.CalcularTotal(servicio, unidadesCobro);
 
-            var clienteExistente = await _context.Clientes
-                .FirstOrDefaultAsync(c => c.Dni == cliente.Dni);
-
-            if (clienteExistente == null)
+            // El cliente ya viene resuelto por el controlador (de la sesión, de la BD o nuevo).
+            var clienteExistente = cliente;
+            if (clienteExistente.Id == 0)
             {
-                _context.Clientes.Add(cliente);
-                await _context.SaveChangesAsync();
-                clienteExistente = cliente;
+                _context.Clientes.Add(clienteExistente);
             }
 
             var nuevaCita = new Cita
             {
-                ClienteId = clienteExistente.Id,
+                Cliente = clienteExistente,   // si el cliente es nuevo, EF asigna el Id al guardar
                 ServicioId = servicio.Id,
                 FechaHora = fecha,
                 CantidadPersonas = cantidadPersonas,
@@ -58,11 +56,14 @@ namespace Spa.Services
             }
             catch (DbUpdateException ex) when (EsErrorDeHorarioDuplicado(ex))
             {
+                _context.ChangeTracker.Clear();
                 throw new CitaDuplicadaException(
                     "Este horario ya fue reservado por otro cliente. Por favor elige otro horario.");
             }
 
-            nuevaCita.Cliente = clienteExistente;
+            // Se desacopla del contexto antes de completar los datos para la notificación
+            // (el servicio puede ser una copia con precio de promoción, no debe guardarse).
+            _context.Entry(nuevaCita).State = EntityState.Detached;
             nuevaCita.Servicio = servicio;
 
             // SRP: El servicio no arma textos ni canales de envío, delega la notificación
@@ -73,7 +74,9 @@ namespace Spa.Services
 
         // Código 1062 de MySQL = "Duplicate entry" (choca con el índice único)
         private static bool EsErrorDeHorarioDuplicado(DbUpdateException ex)
-            => ex.InnerException is MySqlException mysqlEx && mysqlEx.Number == 1062;
+            => ex.InnerException is MySqlException mysqlEx
+               && mysqlEx.Number == 1062
+               && mysqlEx.Message.Contains("Servicio", StringComparison.OrdinalIgnoreCase);
     }
 
     public class CitaDuplicadaException : Exception

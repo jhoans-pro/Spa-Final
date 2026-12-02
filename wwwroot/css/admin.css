@@ -273,6 +273,16 @@
     color: #9e9e9e;
 }
 
+.estado-programada {
+    color: #1565c0;
+    font-weight: 600;
+}
+
+.estado-vencida {
+    color: #b00020;
+    font-weight: 600;
+}
+
 /* ===== Formularios ===== */
 .admin-form {
     background-color: #fff;
@@ -294,17 +304,40 @@
         color: var(--admin-marron-oscuro);
     }
 
-    .admin-form-group input[type="text"],
-    .admin-form-group input[type="number"],
+    /* TODOS los campos con el mismo alto y estilo (antes password, email y tel quedaban más pequeños) */
+    .admin-form-group input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+    .admin-form-group select,
     .admin-form-group textarea {
+        width: 100%;
+        box-sizing: border-box;
+        min-height: 44px;
         padding: 10px 12px;
         border: 1px solid var(--admin-borde);
-        border-radius: 6px;
+        border-radius: 8px;
         font-size: 1rem;
         font-family: inherit;
+        background-color: #fff;
+        color: #3e2723;
+        transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .admin-form-group input[type="file"] {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px;
+        border: 1px dashed var(--admin-borde);
+        border-radius: 8px;
+        background: #fffaf5;
+        font-size: 0.9rem;
+    }
+
+    .admin-form-group textarea {
+        min-height: 90px;
+        resize: vertical;
     }
 
         .admin-form-group input:focus,
+        .admin-form-group select:focus,
         .admin-form-group textarea:focus {
             outline: none;
             border-color: var(--admin-marron);
@@ -378,16 +411,21 @@
     text-align: center;
 }
 
+    /* El logo es rectangular: "contain" evita que se recorte ("ınos De P:") */
     .admin-login-box img {
-        width: 70px;
-        height: 70px;
-        border-radius: 50%;
-        object-fit: cover;
+        width: auto;
+        max-width: 170px;
+        height: auto;
+        max-height: 90px;
+        border-radius: 0;
+        object-fit: contain;
         margin-bottom: 15px;
     }
 
-    .admin-login-box h2 {
+    .admin-login-box h2,
+    .admin-login-box .admin-login-titulo {
         color: var(--admin-marron-oscuro);
+        font-size: 1.5rem;
         margin-bottom: 25px;
     }
 
@@ -430,4 +468,80 @@
     .admin-sidebar-footer {
         display: none;
     }
+}
+
+
+/* ===== Mensajes, paginación y búsqueda del panel ===== */
+.admin-mensaje-error {
+    background-color: #fdecea;
+    color: #b71c1c;
+    border: 1px solid #f5c2c0;
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    font-weight: 600;
+}
+
+.admin-paginacion {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: 10px;
+    font-size: 0.85rem;
+    color: #6d4c41;
+}
+
+.admin-paginacion a {
+    padding: 4px 10px;
+    border: 1px solid #d8cfc6;
+    border-radius: 6px;
+    color: #4e342e;
+    text-decoration: none;
+    background: #fff;
+}
+
+.admin-paginacion a:hover { background: #f5efe6; }
+
+.admin-busqueda {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.admin-busqueda input {
+    flex: 1;
+    max-width: 320px;
+    padding: 7px 10px;
+    border: 1px solid #d8cfc6;
+    border-radius: 6px;
+}
+
+.admin-sidebar-footer form { margin: 0; }
+
+.admin-sidebar-footer .admin-btn-logout {
+    background: none;
+    border: none;
+    color: #f0e6dd;
+    font: inherit;
+    font-size: 0.95rem;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.admin-usuario {
+    font-size: 0.8rem;
+    opacity: 0.85;
+    margin-bottom: 8px;
+}
+
+/* Botón principal con la misma altura que los campos */
+.admin-login-box .admin-btn,
+.admin-form-acciones .admin-btn {
+    min-height: 44px;
+    font-size: 1rem;
 }

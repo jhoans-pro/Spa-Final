@@ -15,6 +15,10 @@
         // Para login de clientes registrados
         public string? Correo { get; set; }
 
+        // Hash PBKDF2 (nunca texto plano). Ver Services/PasswordService.cs
         public string? Password { get; set; }
+
+        // Para confirmar o reprogramar citas
+        public string? Telefono { get; set; }
     }
 }

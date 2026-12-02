@@ -1,25 +1,24 @@
 
 using Microsoft.AspNetCore.Mvc;
-using Spa.Data;
+using Spa.Interfaces;
 
 namespace Spa.Controllers
 {
     public class PromocionesController : Controller
     {
-        private readonly SpaDbContext _context;
+        private readonly IPromocionService _promocionService;
 
-        public PromocionesController(SpaDbContext context)
+        public PromocionesController(IPromocionService promocionService)
         {
-            _context = context;
+            _promocionService = promocionService;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            var promociones = _context.Promociones
-                                      .Where(p => p.Activa)
-                                      .ToList();
+            // Solo promociones activas y dentro de su período de vigencia
+            var promocionesVigentes = await _promocionService.ObtenerVigentesAsync();
 
-            return View("~/Views/Home/promociones.cshtml", promociones);
+            return View("~/Views/Home/promociones.cshtml", promocionesVigentes);
         }
     }
 }

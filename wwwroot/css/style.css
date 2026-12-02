@@ -1047,8 +1047,11 @@ section {
     /* Inputs y selects */
 
     .form-group input,
-    .form-group select {
+    .form-group select,
+    .form-group textarea {
         width: 100%;
+        min-height: 48px;
+        font-family: inherit;
         box-sizing: border-box;
         padding: 12px 15px;
         border: 2px solid #dedede;
@@ -1062,7 +1065,8 @@ section {
         /* Cuando se selecciona un campo */
 
         .form-group input:focus,
-        .form-group select:focus {
+        .form-group select:focus,
+        .form-group textarea:focus {
             outline: none;
             border-color: #A0522D;
             box-shadow: 0 0 0 3px rgba(160, 82, 45, 0.12);
